@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crónicas del Dragón Carmesí: Ciber-Ciudades Celestes</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Orbitron:wght@600;800&family=Roboto:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #050814;
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 1100px;
+            height: 640px;
+            box-shadow: 0 0 45px rgba(56, 189, 248, 0.35), 0 0 15px #000;
+            border: 3px solid #0284c7;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #090d1e;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.93), rgba(4, 7, 18, 0.98));
+            z-index: 10;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.35rem;
+            font-weight: 800;
+            color: #38bdf8;
+            text-shadow: 0 0 18px rgba(56, 189, 248, 0.75), 2px 2px 0px #0f172a;
+            margin-bottom: 8px;
+            letter-spacing: 1.5px;
+        }
+
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: #38bdf8;
+            margin-bottom: 10px;
+            font-size: 1.55rem;
+        }
+
+        p.subtitle {
+            color: #cbd5e1;
+            max-width: 740px;
+            margin-bottom: 18px;
+            font-size: 0.95rem;
+            line-height: 1.45;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #0284c7, #0369a1);
+            color: #fff;
+            border: 2px solid #7dd3fc;
+            padding: 10px 24px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 6px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.03);
+            background: linear-gradient(180deg, #0ea5e9, #0284c7);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.75);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            border-color: #475569;
+            background: #1e293b;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #334155, #1e293b);
+            border-color: #94a3b8;
+        }
+
+        .save-card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid #38bdf8;
+            border-radius: 10px;
+            padding: 16px 32px;
+            margin-bottom: 14px;
+            min-width: 440px;
+            box-shadow: 0 0 22px rgba(2, 132, 199, 0.35);
+        }
+
+        .char-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 96%;
+            max-width: 1020px;
+            margin-bottom: 14px;
+        }
+
+        .char-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .char-card:hover {
+            border-color: #38bdf8;
+            transform: translateY(-3px);
+        }
+
+        .char-card.selected-p1 {
+            border-color: #22d3ee;
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.75);
+            background: rgba(8, 145, 178, 0.25);
+        }
+
+        .char-card.selected-p2 {
+            border-color: #f43f5e;
+            box-shadow: 0 0 18px rgba(244, 63, 94, 0.75);
+            background: rgba(190, 18, 60, 0.25);
+        }
+
+        .char-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #7dd3fc;
+            margin: 6px 0 4px;
+            font-size: 1rem;
+        }
+
+        .char-card p {
+            font-size: 0.74rem;
+            color: #cbd5e1;
+            line-height: 1.32;
+        }
+
+        .map-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            width: 96%;
+            max-width: 1030px;
+            margin: 10px 0;
+        }
+
+        .realm-node {
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+
+        .realm-node.unlocked {
+            border-color: #38bdf8;
+        }
+
+        .realm-node.unlocked:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+        }
+
+        .realm-node.locked {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .realm-title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            color: #7dd3fc;
+            font-size: 0.8rem;
+            margin-bottom: 3px;
+        }
+
+        .realm-desc {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            line-height: 1.25;
+        }
+
+        .shop-layout {
+            display: flex;
+            gap: 22px;
+            align-items: center;
+            width: 93%;
+            max-width: 980px;
+        }
+
+        .fox-box {
+            flex: 1;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid #fb923c;
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .shop-items {
+            flex: 2;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .shop-item {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .shop-item h4 {
+            color: #38bdf8;
+            font-size: 0.92rem;
+            margin-bottom: 4px;
+        }
+
+        .shop-item p {
+            font-size: 0.76rem;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        .controls-bar {
+            display: flex;
+            gap: 22px;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            color: #e2e8f0;
+            margin-top: 8px;
+            border: 1px solid #0284c7;
+        }
+
+        .controls-bar span b {
+            color: #38bdf8;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas" width="1100" height="640"></canvas>
+
+    <!-- PANTALLA DE INICIO (1 ARCHIVO DE GUARDADO ÚNICO + NUEVOS CONTROLES) -->
+    <div id="screen-start" class="screen">
+        <h1>CRÓNICAS DEL DRAGÓN CARMESÍ</h1>
+        <p class="subtitle">Diez mega-ciudades celestes de alta tecnología han sido tomadas por caballeros cibernéticos, hechiceros de plasma y colosos mecánicos. Abre paso en acción 2D estilo Metal Slug.</p>
+
+        <div class="save-card" id="save-slot-info">
+            <h3 style="color:#38bdf8; font-family:'Orbitron',sans-serif; margin-bottom:8px; font-size:0.95rem;">ARCHIVO DE PROGRESO ÚNICO</h3>
+            <p id="save-details" style="color:#cbd5e1; font-size:0.88rem; margin-bottom:12px;">Cargando datos...</p>
+            <div>
+                <button class="btn" id="btn-continue" onclick="continueGame()">CONTINUAR PARTIDA</button>
+                <button class="btn btn-secondary" onclick="newGame()">NUEVA PARTIDA</button>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <span><b>JUGADOR 1:</b> <b>A/D</b> Mover | <b>W</b> Saltar | <b>J</b> Ataque | <b>U</b> Hab. 1 | <b>I</b> Hab. 2</span>
+            <span><b>JUGADOR 2:</b> <b>←/→</b> Mover | <b>↑</b> Saltar | <b>Numpad 1 / Z</b> Ataque | <b>Numpad 2 / X</b> Hab. 1 | <b>Numpad 3 / C</b> Hab. 2</span>
+        </div>
+    </div>
+
+    <!-- SELECCIÓN DE PERSONAJES (NUEVOS REEMPLAZOS PARA MAGO Y ARQUERA) -->
+    <div id="screen-select" class="screen hidden">
+        <h2>ELIGE TUS HÉROES CIBERNÉTICOS</h2>
+        <div style="margin-bottom: 10px;">
+            <button class="btn btn-secondary" id="btn-mode-1p" onclick="setPlayerMode(1)">1 JUGADOR</button>
+            <button class="btn" id="btn-mode-2p" onclick="setPlayerMode(2)">2 JUGADORES (CO-OP)</button>
+        </div>
+        <p id="select-instruction" style="color:#7dd3fc; margin-bottom:10px; font-weight:bold; font-size:0.9rem;">Haz clic para elegir el personaje del Jugador 1</p>
+
+        <div class="char-grid">
+            <div class="char-card" id="card-blaze" onclick="selectHero('blaze')">
+                <canvas id="preview-blaze" width="84" height="84"></canvas>
+                <h3>BLAZE</h3>
+                <p><b>Ataque:</b> Espadazo Ígneo<br><b>Hab 1 (U/X):</b> Patada Meteoro (20 daño, embiste)<br><b>Hab 2 (I/C):</b> Lanza Solar (15 daño, empuja)</p>
+            </div>
+
+            <div class="char-card" id="card-cyra" onclick="selectHero('cyra')">
+                <canvas id="preview-cyra" width="84" height="84"></canvas>
+                <h3>CYRA VOLT</h3>
+                <p><b>Ataque:</b> Rifle de Plasma<br><b>Hab 1 (U/X):</b> Triple Descarga Eléctrica<br><b>Hab 2 (I/C):</b> Pulso Orbital de Energía</p>
+            </div>
+
+            <div class="char-card" id="card-kael" onclick="selectHero('kael')">
+                <canvas id="preview-kael" width="84" height="84"></canvas>
+                <h3>KAEL EXO</h3>
+                <p><b>Ataque:</b> Cañón Railgun<br><b>Hab 1 (U/X):</b> Ráfaga de 3 Dardos Láser<br><b>Hab 2 (I/C):</b> Tajo supersónico de Viento</p>
+            </div>
+
+            <div class="char-card" id="card-spiderman" onclick="selectHero('spiderman')">
+                <canvas id="preview-spiderman" width="84" height="84"></canvas>
+                <h3>SPIDER-MAN</h3>
+                <p><b>Ataque:</b> Ráfaga de Telaraña<br><b>Hab 1 (U/X):</b> Azote Arácnido (Atrapa hasta 5, 25 daño, aturde 3s)<br><b>Hab 2 (I/C):</b> Impulso Aéreo</p>
+            </div>
+        </div>
+
+        <p style="color:#4ade80; font-size:0.82rem; margin-bottom:10px;">⚡ Todos los héroes cuentan con <b>SINAMON</b>, la mascota verde que dispara rayos automáticos.</p>
+
+        <div>
+            <button class="btn" onclick="goToWorldMap()">IR A LAS 10 CIUDADES CELESTES</button>
+            <button class="btn btn-secondary" onclick="showScreen('screen-start')">VOLVER</button>
+        </div>
+    </div>
+
+    <!-- MAPA DE LAS 10 CIUDADES CELESTES GRANDES -->
+    <div id="screen-map" class="screen hidden">
+        <div style="display:flex; justify-content:space-between; width:96%; max-width:1030px; align-items:center;">
+            <h2>10 CIUDADES CELESTES</h2>
+            <div style="font-size:1.05rem; color:#fbbf24; font-weight:bold;">
+                🪙 Créditos: <span id="map-coins">0</span>
+            </div>
+        </div>
+        <p style="color:#94a3b8; font-size:0.82rem; margin-bottom:6px;">Cada ciudad celeste incluye 5 sectores tecnológicos y un Jefe Final de alta potencia.</p>
+
+        <div class="map-container" id="realms-list"></div>
+
+        <div style="margin-top: 8px;">
+            <button class="btn" style="background:linear-gradient(180deg, #ea580c, #9a3412); border-color:#fdba74;" onclick="openShop()">🦊 TIENDA DEL ZORRO CIBERNÉTICO</button>
+            <button class="btn btn-secondary" onclick="showScreen('screen-select')">CAMBIAR HÉROES</button>
+        </div>
+    </div>
+
+    <!-- TIENDA CON ZORRO CIBERNÉTICO ANIMADO (OTRO ANIMAL Y ESTILO FUTURISTA) -->
+    <div id="screen-shop" class="screen hidden">
+        <h2>HANGAR DEL ZORRO CIBERNÉTICO</h2>
+        <div class="shop-layout">
+            <div class="fox-box">
+                <canvas id="foxCanvas" width="160" height="160"></canvas>
+                <p id="fox-dialogue" style="color:#fed7aa; font-style:italic; font-size:0.86rem; margin-top:8px;">"¡Zzzip! Núcleos de energía y módulos listos para desplegar."</p>
+                <div style="margin-top:12px; font-size:1.15rem; color:#fbbf24; font-weight:bold;">
+                    🪙 Tus Créditos: <span id="shop-coins">0</span>
+                </div>
+            </div>
+
+            <div class="shop-items" id="shop-items-grid"></div>
+        </div>
+        <button class="btn btn-secondary" style="margin-top:16px;" onclick="goToWorldMap()">VOLVER A LAS CIUDADES</button>
+    </div>
+
+    <!-- PANTALLA DE FIN DE FASE -->
+    <div id="screen-stage-end" class="screen hidden">
+        <h2 id="end-title">¡SECTOR ASEGURADO!</h2>
+        <p id="end-subtitle" class="subtitle"></p>
+        <div>
+            <button class="btn" id="btn-next-stage" onclick="nextStage()">SIGUIENTE SECTOR</button>
+            <button class="btn btn-secondary" onclick="goToWorldMap()">MAPA DE CIUDADES</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * CRÓNICAS DEL DRAGÓN CARMESÍ - 10 CIUDADES CELESTES FUTURISTAS
+ * ============================================================================
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// --- 10 GRANDES CIUDADES CELESTES DE ALTA TECNOLOGÍA ---
+const CITIES = [
+    {
+        id: 0,
+        name: "1. Neos-Aether",
+        theme: "cyber_sky",
+        desc: "Metrópolis flotante inicial con torres de luz azul y drones de patrulla.",
+        skyTop: "#06142e", skyBot: "#0e7490", deckColor: "#1e293b", trimColor: "#22d3ee",
+        bossName: "Centinela Aether MK-I",
+        bossType: "mech"
+    },
+    {
+        id: 1,
+        name: "2. Helios Spire",
+        theme: "solar_city",
+        desc: "Rascacielos colectores solares suspendidos sobre mares de nubes doradas.",
+        skyTop: "#1e1b4b", skyBot: "#0284c7", deckColor: "#334155", trimColor: "#fbbf24",
+        bossName: "Valquiria Solar IX",
+        bossType: "valkyrie"
+    },
+    {
+        id: 2,
+        name: "3. Chronos Bastion",
+        theme: "cyber_sky",
+        desc: "Ciudadela de anillos gravitatorios y reactores de pulso temporal.",
+        skyTop: "#090d26", skyBot: "#2563eb", deckColor: "#1e1b4b", trimColor: "#60a5fa",
+        bossName: "Titán de Cobalto",
+        bossType: "golem"
+    },
+    {
+        id: 3,
+        name: "4. Cryo-Strat",
+        theme: "cryo_city",
+        desc: "Estación celeste criogénica con turbinas heladas y pasarelas de cristal.",
+        skyTop: "#082f49", skyBot: "#38bdf8", deckColor: "#0f172a", trimColor: "#bae6fd",
+        bossName: "Leviatán Criogénico",
+        bossType: "ice_wyrm"
+    },
+    {
+        id: 4,
+        name: "5. Dune-Core",
+        theme: "solar_city",
+        desc: "Plataforma orbital sobre tormentas de arena y cobre; hogar del gusano mecánico.",
+        skyTop: "#431407", skyBot: "#ea580c", deckColor: "#292524", trimColor: "#f97316",
+        bossName: "Gusano Taladro Omega",
+        bossType: "sandworm"
+    },
+    {
+        id: 5,
+        name: "6. Umbra Grid",
+        theme: "cyber_sky",
+        desc: "Núcleo de datos oscuro en las alturas con neones violetas y hechiceros de red.",
+        skyTop: "#090517", skyBot: "#4c1d95", deckColor: "#17112b", trimColor: "#c084fc",
+        bossName: "Hidra de Neón Oscuro",
+        bossType: "hydra"
+    },
+    {
+        id: 6,
+        name: "7. Magma Nexus",
+        theme: "magma_city",
+        desc: "Refinería celeste de núcleo térmico con conductos de plasma incandescente.",
+        skyTop: "#2a0606", skyBot: "#b91c1c", deckColor: "#1c1917", trimColor: "#f87171",
+        bossName: "Forjador de Plasma",
+        bossType: "golem"
+    },
+    {
+        id: 7,
+        name: "8. Zenith Prime",
+        theme: "solar_city",
+        desc: "Capital científica con escudos defensivos y hangares de cazas celestes.",
+        skyTop: "#042f2e", skyBot: "#0d9488", deckColor: "#134e4a", trimColor: "#2dd4bf",
+        bossName: "Arcángel Zenith-X",
+        bossType: "valkyrie"
+    },
+    {
+        id: 8,
+        name: "9. Void Citadel",
+        theme: "cyber_sky",
+        desc: "Fortaleza fronteriza donde convergen los campos gravitatorios de las alturas.",
+        skyTop: "#050714", skyBot: "#312e81", deckColor: "#0f172a", trimColor: "#818cf8",
+        bossName: "Coloso del Vacío",
+        bossType: "hydra"
+    },
+    {
+        id: 9,
+        name: "10. Ignis Sky-Crown",
+        theme: "magma_city",
+        desc: "La Ciudadela Suprema del Dragón Carmesí en la cima del firmamento.",
+        skyTop: "#3b0712", skyBot: "#e11d48", deckColor: "#18181b", trimColor: "#fb7185",
+        bossName: "Ignis, Dragón Cibernético",
+        bossType: "dragon"
+    }
+];
+
+// --- GUARDADO ÚNICO ---
+const SAVE_KEY = "cronicas_dragon_ciber_ciudades_v1";
+
+let saveData = {
+    coins: 60,
+    unlockedCities: 1,
+    completedStages: {},
+    upgrades: {
+        maxEnergy: 100,
+        damageBonus: 0,
+        skillCooldownReduc: 0,
+        sinamonPower: 1
+    }
+};
+
+function loadSave() {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            saveData = { ...saveData, ...parsed, upgrades: { ...saveData.upgrades, ...(parsed.upgrades || {}) } };
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+    return false;
+}
+
+function writeSave() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    updateStartScreenUI();
+}
+
+function updateStartScreenUI() {
+    const hasSave = loadSave();
+    const details = document.getElementById('save-details');
+    const btnCont = document.getElementById('btn-continue');
+    if (hasSave) {
+        details.innerHTML = `Ciudades Desbloqueadas: <b>${saveData.unlockedCities}/10</b> | Créditos: <b>${saveData.coins} 🪙</b> | Energía Máx: <b>${saveData.upgrades.maxEnergy}</b>`;
+        btnCont.disabled = false;
+    } else {
+        details.innerHTML = `No hay partida guardada. Inicia tu campaña en las ciudades celestes.`;
+        btnCont.disabled = true;
+    }
+}
+
+function newGame() {
+    saveData = {
+        coins: 60,
+        unlockedCities: 1,
+        completedStages: {},
+        upgrades: { maxEnergy: 100, damageBonus: 0, skillCooldownReduc: 0, sinamonPower: 1 }
+    };
+    writeSave();
+    showScreen('screen-select');
+}
+
+function continueGame() {
+    loadSave();
+    showScreen('screen-select');
+}
+
+// --- SELECCIÓN DE HÉROES ---
+let playerCount = 1;
+let selectedHeroes = ['blaze', 'cyra'];
+let selectingSlot = 0;
+
+function setPlayerMode(count) {
+    playerCount = count;
+    selectingSlot = 0;
+    document.getElementById('btn-mode-1p').className = count === 1 ? 'btn' : 'btn btn-secondary';
+    document.getElementById('btn-mode-2p').className = count === 2 ? 'btn' : 'btn btn-secondary';
+    updateHeroCards();
+}
+
+function selectHero(heroId) {
+    if (playerCount === 1) {
+        selectedHeroes[0] = heroId;
+    } else {
+        selectedHeroes[selectingSlot] = heroId;
+        selectingSlot = (selectingSlot + 1) % 2;
+    }
+    updateHeroCards();
+}
+
+function updateHeroCards() {
+    ['blaze', 'cyra', 'kael', 'spiderman'].forEach(id => {
+        const card = document.getElementById('card-' + id);
+        card.classList.remove('selected-p1', 'selected-p2');
+        if (selectedHeroes[0] === id) card.classList.add('selected-p1');
+        if (playerCount === 2 && selectedHeroes[1] === id) card.classList.add('selected-p2');
+    });
+    const instr = document.getElementById('select-instruction');
+    if (playerCount === 1) {
+        instr.textContent = `Jugador 1: ${selectedHeroes[0].toUpperCase()}`;
+    } else {
+        instr.textContent = `J1: ${selectedHeroes[0].toUpperCase()} (Cian) | J2: ${selectedHeroes[1].toUpperCase()} (Rojo) — Seleccionando para J${selectingSlot + 1}`;
+    }
+}
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    if (id) document.getElementById(id).classList.remove('hidden');
+}
+
+function goToWorldMap() {
+    gameState.running = false;
+    document.getElementById('map-coins').textContent = saveData.coins;
+    const container = document.getElementById('realms-list');
+    container.innerHTML = '';
+
+    CITIES.forEach((city, idx) => {
+        const unlocked = idx < saveData.unlockedCities;
+        const div = document.createElement('div');
+        div.className = `realm-node ${unlocked ? 'unlocked' : 'locked'}`;
+
+        let stagesDone = 0;
+        for (let s = 0; s < 5; s++) {
+            if (saveData.completedStages[`${idx}-${s}`]) stagesDone++;
+        }
+
+        div.innerHTML = `
+            <div class="realm-title">${city.name}</div>
+            <div class="realm-desc">${city.desc}</div>
+            <div style="margin-top:6px; font-size:0.7rem; color:${unlocked ? '#4ade80' : '#f43f5e'}; font-weight:bold;">
+                ${unlocked ? `Sectores: ${stagesDone}/5` : '🔒 Bloqueada'}
+            </div>
+        `;
+        if (unlocked) {
+            div.onclick = () => {
+                let nextS = 0;
+                for (let s = 0; s < 5; s++) {
+                    if (!saveData.completedStages[`${idx}-${s}`]) { nextS = s; break; }
+                }
+                startStage(idx, nextS);
+            };
+        }
+        container.appendChild(div);
+    });
+
+    showScreen('screen-map');
+}
+
+// --- TIENDA FUTURISTA CON ZORRO CIBERNÉTICO ANIMADO ---
+const SHOP_CATALOG = [
+    {
+        id: 'energy',
+        name: 'Batería de Fusión +25',
+        desc: 'Aumenta la energía máxima para lanzar habilidades especiales.',
+        baseCost: 40,
+        getLevel: () => (saveData.upgrades.maxEnergy - 100) / 25,
+        buy: () => { saveData.upgrades.maxEnergy += 25; }
+    },
+    {
+        id: 'damage',
+        name: 'Acelerador de Partículas +5',
+        desc: 'Incrementa el daño de ataques principales y habilidades.',
+        baseCost: 50,
+        getLevel: () => saveData.upgrades.damageBonus / 5,
+        buy: () => { saveData.upgrades.damageBonus += 5; }
+    },
+    {
+        id: 'cooldown',
+        name: 'Microchip de Sobrecarga',
+        desc: 'Reduce el tiempo de recarga de las habilidades.',
+        baseCost: 60,
+        getLevel: () => saveData.upgrades.skillCooldownReduc,
+        buy: () => { saveData.upgrades.skillCooldownReduc += 1; }
+    },
+    {
+        id: 'sinamon',
+        name: 'Bobina Tesla para Sinamon',
+        desc: 'Aumenta el daño y cadencia de los rayos de tu mascota verde.',
+        baseCost: 45,
+        getLevel: () => saveData.upgrades.sinamonPower - 1,
+        buy: () => { saveData.upgrades.sinamonPower += 1; }
+    }
+];
+
+let foxAnimFrame = 0;
+let foxInterval = null;
+
+function openShop() {
+    showScreen('screen-shop');
+    renderShopItems();
+    if (foxInterval) clearInterval(foxInterval);
+    foxInterval = setInterval(drawAnimatedCyberFox, 50);
+}
+
+function renderShopItems() {
+    document.getElementById('shop-coins').textContent = saveData.coins;
+    const grid = document.getElementById('shop-items-grid');
+    grid.innerHTML = '';
+
+    SHOP_CATALOG.forEach(item => {
+        const lvl = item.getLevel();
+        const cost = item.baseCost + lvl * 35;
+        const maxLvl = 5;
+        const isMax = lvl >= maxLvl;
+
+        const card = document.createElement('div');
+        card.className = 'shop-item';
+        card.innerHTML = `
+            <div>
+                <h4>${item.name} (Nvl ${lvl}/${maxLvl})</h4>
+                <p>${item.desc}</p>
+            </div>
+            <button class="btn" style="padding:6px 12px; font-size:0.8rem; margin:0;"
+                ${isMax || saveData.coins < cost ? 'disabled' : ''}>
+                ${isMax ? 'MÁXIMO' : `INSTALAR (${cost} 🪙)`}
+            </button>
+        `;
+        const btn = card.querySelector('button');
+        btn.onclick = () => {
+            if (saveData.coins >= cost && !isMax) {
+                saveData.coins -= cost;
+                item.buy();
+                writeSave();
+                document.getElementById('fox-dialogue').textContent = "¡Zzzip! Módulo calibrado al 100%, piloto.";
+                renderShopItems();
+            }
+        };
+        grid.appendChild(card);
+    });
+}
+
+function drawAnimatedCyberFox() {
+    const fCanvas = document.getElementById('foxCanvas');
+    if (!fCanvas) return;
+    const fCtx = fCanvas.getContext('2d');
+    foxAnimFrame += 0.14;
+    const hover = Math.sin(foxAnimFrame) * 4;
+    const tailWag = Math.cos(foxAnimFrame * 1.6) * 0.25;
+
+    fCtx.clearRect(0, 0, 160, 160);
+
+    // Anillo holográfico base
+    fCtx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+    fCtx.lineWidth = 2;
+    fCtx.beginPath();
+    fCtx.ellipse(80, 142, 44, 8, 0, 0, Math.PI * 2);
+    fCtx.stroke();
+
+    fCtx.save();
+    fCtx.translate(80, 86 + hover);
+
+    // Cola cibernética con punta luminosa
+    fCtx.save();
+    fCtx.translate(-22, 12);
+    fCtx.rotate(-0.4 + tailWag);
+    fCtx.fillStyle = "#ea580c";
+    fCtx.beginPath();
+    fCtx.ellipse(-18, -6, 22, 10, -0.3, 0, Math.PI * 2);
+    fCtx.fill();
+    fCtx.fillStyle = "#38bdf8";
+    fCtx.beginPath();
+    fCtx.arc(-34, -11, 7, 0, Math.PI * 2);
+    fCtx.fill();
+    fCtx.restore();
+
+    // Cuerpo del zorro con placa de armadura
+    fCtx.fillStyle = "#f97316";
+    fCtx.beginPath();
+    fCtx.ellipse(0, 12, 28, 24, 0, 0, Math.PI * 2);
+    fCtx.fill();
+    fCtx.fillStyle = "#1e293b";
+    fCtx.fillRect(-14, 4, 28, 14);
+    fCtx.strokeStyle = "#38bdf8";
+    fCtx.lineWidth = 2;
+    fCtx.strokeRect(-14, 4, 28, 14);
+
+    // Cabeza de zorro
+    fCtx.fillStyle = "#fb923c";
+    fCtx.beginPath();
+    fCtx.moveTo(-22, -14);
+    fCtx.lineTo(22, -14);
+    fCtx.lineTo(0, 10);
+    fCtx.closePath();
+    fCtx.fill();
+
+    // Orejas triangulares futuristas
+    fCtx.fillStyle = "#ea580c";
+    fCtx.beginPath();
+    fCtx.moveTo(-18, -14); fCtx.lineTo(-24, -40); fCtx.lineTo(-6, -16);
+    fCtx.moveTo(18, -14); fCtx.lineTo(24, -40); fCtx.lineTo(6, -16);
+    fCtx.fill();
+    fCtx.fillStyle = "#38bdf8";
+    fCtx.beginPath();
+    fCtx.moveTo(-17, -20); fCtx.lineTo(-21, -34); fCtx.lineTo(-10, -20);
+    fCtx.moveTo(17, -20); fCtx.lineTo(21, -34); fCtx.lineTo(10, -20);
+    fCtx.fill();
+
+    // Visor cibernético brillante
+    fCtx.fillStyle = "#0f172a";
+    fCtx.fillRect(-16, -22, 32, 8);
+    fCtx.fillStyle = "#22d3ee";
+    fCtx.fillRect(-12, -20, 9, 4);
+    fCtx.fillRect(3, -20, 9, 4);
+
+    fCtx.restore();
+}
+
+// --- SPRITES DE HÉROES (CON CYRA VOLT Y KAEL EXO EN LUGAR DE MAGO Y ARQUERA) ---
+function drawHeroSprite(c, heroType, x, y, facing, animTimer, isAttacking) {
+    c.save();
+    c.translate(x, y);
+    if (facing < 0) c.scale(-1, 1);
+
+    const walkCycle = Math.sin(animTimer * 0.25);
+    const breath = Math.sin(animTimer * 0.1) * 1.5;
+
+    c.fillStyle = "rgba(0,0,0,0.4)";
+    c.beginPath();
+    c.ellipse(0, 32, 18, 5, 0, 0, Math.PI * 2);
+    c.fill();
+
+    if (heroType === 'blaze') {
+        c.fillStyle = "#b91c1c";
+        c.beginPath();
+        c.moveTo(-6, -12 + breath);
+        c.quadraticCurveTo(-24, 2 + walkCycle * 4, -28, 22);
+        c.lineTo(-8, 18);
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = "#1e293b";
+        c.lineWidth = 7;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(-5, 10); c.lineTo(-8 - walkCycle * 8, 29);
+        c.moveTo(5, 10); c.lineTo(8 + walkCycle * 8, 29);
+        c.stroke();
+
+        c.fillStyle = "#dc2626";
+        c.beginPath();
+        c.moveTo(-12, -14 + breath); c.lineTo(12, -14 + breath);
+        c.lineTo(9, 12); c.lineTo(-9, 12);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = "#fbbf24"; c.lineWidth = 2; c.stroke();
+
+        c.fillStyle = "#fed7aa";
+        c.beginPath(); c.arc(0, -22 + breath, 10, 0, Math.PI * 2); c.fill();
+
+        c.fillStyle = "#f59e0b";
+        c.beginPath();
+        c.moveTo(-11, -24 + breath); c.lineTo(-15, -35 + breath);
+        c.lineTo(-4, -31 + breath); c.lineTo(2, -39 + breath);
+        c.lineTo(8, -30 + breath); c.lineTo(14, -33 + breath);
+        c.lineTo(10, -22 + breath); c.closePath(); c.fill();
+
+        c.save();
+        c.translate(8, -2 + breath);
+        c.rotate(isAttacking ? 1.1 : -0.4);
+        c.fillStyle = "#fbbf24";
+        c.fillRect(-3, -4, 6, 10);
+        c.fillStyle = "#fef08a";
+        c.beginPath(); c.moveTo(-2, -4); c.lineTo(0, -34); c.lineTo(2, -4); c.closePath(); c.fill();
+        c.restore();
+
+    } else if (heroType === 'cyra') {
+        // CYRA VOLT: Tecnomante / Artillera de Plasma (reemplaza al Mago)
+        c.strokeStyle = "#0ea5e9";
+        c.lineWidth = 6.5;
+        c.beginPath();
+        c.moveTo(-5, 10); c.lineTo(-8 - walkCycle * 8, 29);
+        c.moveTo(5, 10); c.lineTo(8 + walkCycle * 8, 29);
+        c.stroke();
+
+        c.fillStyle = "#1e293b";
+        c.beginPath();
+        c.moveTo(-11, -14 + breath); c.lineTo(11, -14 + breath);
+        c.lineTo(8, 12); c.lineTo(-8, 12);
+        c.closePath(); c.fill();
+        c.strokeStyle = "#22d3ee"; c.lineWidth = 2; c.stroke();
+
+        // Casco con antena y visor eléctrico
+        c.fillStyle = "#0284c7";
+        c.beginPath(); c.arc(0, -22 + breath, 10, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#67e8f9";
+        c.fillRect(1, -25 + breath, 9, 4);
+        c.strokeStyle = "#38bdf8"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-6, -31 + breath); c.lineTo(-10, -43 + breath); c.stroke();
+
+        // Rifle de plasma
+        c.fillStyle = "#334155";
+        c.fillRect(6, -10 + breath, isAttacking ? 24 : 18, 6);
+        c.fillStyle = "#22d3ee";
+        c.fillRect(10, -12 + breath, 8, 3);
+
+    } else if (heroType === 'kael') {
+        // KAEL EXO: Tirador de Precisión Exo-Traje (reemplaza a la Arquera)
+        c.strokeStyle = "#065f46";
+        c.lineWidth = 6.5;
+        c.beginPath();
+        c.moveTo(-4, 10); c.lineTo(-8 - walkCycle * 9, 29);
+        c.moveTo(4, 10); c.lineTo(8 + walkCycle * 9, 29);
+        c.stroke();
+
+        c.fillStyle = "#047857";
+        c.beginPath();
+        c.moveTo(-11, -14 + breath); c.lineTo(11, -14 + breath);
+        c.lineTo(9, 12); c.lineTo(-9, 12);
+        c.closePath(); c.fill();
+        c.strokeStyle = "#34d399"; c.lineWidth = 2; c.stroke();
+
+        // Capucha táctica con mira óptica
+        c.fillStyle = "#064e3b";
+        c.beginPath(); c.arc(0, -22 + breath, 10, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#34d399";
+        c.beginPath(); c.arc(6, -22 + breath, 4, 0, Math.PI * 2); c.fill();
+
+        // Cañón Railgun
+        c.fillStyle = "#1e293b";
+        c.fillRect(4, -9 + breath, isAttacking ? 28 : 22, 5);
+        c.fillStyle = "#10b981";
+        c.fillRect(8, -11 + breath, 12, 2);
+
+    } else if (heroType === 'spiderman') {
+        c.strokeStyle = "#1d4ed8";
+        c.lineWidth = 6.5;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(-4, 9); c.lineTo(-9 - walkCycle * 9, 29);
+        c.moveTo(4, 9); c.lineTo(9 + walkCycle * 9, 29);
+        c.stroke();
+
+        c.fillStyle = "#dc2626";
+        c.beginPath();
+        c.moveTo(-11, -14 + breath); c.lineTo(11, -14 + breath);
+        c.lineTo(7, 10); c.lineTo(-7, 10);
+        c.closePath(); c.fill();
+
+        c.fillStyle = "#dc2626";
+        c.beginPath(); c.ellipse(0, -22 + breath, 9.5, 11, 0, 0, Math.PI * 2); c.fill();
+
+        c.fillStyle = "#ffffff";
+        c.strokeStyle = "#111827"; c.lineWidth = 1.5;
+        c.beginPath(); c.ellipse(4, -23 + breath, 4.5, 2.5, -0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+
+        c.strokeStyle = "#dc2626"; c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(6, -10 + breath);
+        c.lineTo(isAttacking ? 22 : 12, -8 + breath);
+        c.stroke();
+    }
+
+    c.restore();
+}
+
+['blaze', 'cyra', 'kael', 'spiderman'].forEach(h => {
+    const pCan = document.getElementById('preview-' + h);
+    if (pCan) {
+        const pCtx = pCan.getContext('2d');
+        drawHeroSprite(pCtx, h, 42, 48, 1, 0, false);
+    }
+});
+
+// --- CONTROLES ACTUALIZADOS ---
+const GRAVITY = 0.62;
+const keys = {};
+
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        if (gameState.running) e.preventDefault();
+    }
+});
+window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+});
+
+let gameState = {
+    running: false,
+    cityIdx: 0,
+    stageIdx: 0,
+    cameraX: 0,
+    levelLength: 3200,
+    players: [],
+    enemies: [],
+    projectiles: [],
+    platforms: [],
+    hazards: [],
+    coins: [],
+    particles: [],
+    floatingTexts: [],
+    boss: null,
+    bossSpawned: false,
+    frame: 0
+};
+
+class Player {
+    constructor(index, heroType, x, y) {
+        this.index = index;
+        this.heroType = heroType;
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.facing = 1;
+        this.onGround = false;
+
+        this.lives = 3;
+        this.maxEnergy = saveData.upgrades.maxEnergy;
+        this.energy = this.maxEnergy;
+        this.invulnTimer = 0;
+
+        this.attackCooldown = 0;
+        this.skill1Cooldown = 0;
+        this.skill2Cooldown = 0;
+        this.dashTimer = 0;
+        this.animTimer = 0;
+
+        this.pet = {
+            x: x - 35,
+            y: y - 35,
+            shootTimer: 0,
+            bobTimer: 0
+        };
+    }
+
+    update() {
+        if (this.lives <= 0) return;
+
+        this.animTimer++;
+        if (this.invulnTimer > 0) this.invulnTimer--;
+        if (this.attackCooldown > 0) this.attackCooldown--;
+        if (this.skill1Cooldown > 0) this.skill1Cooldown--;
+        if (this.skill2Cooldown > 0) this.skill2Cooldown--;
+
+        if (this.energy < this.maxEnergy) {
+            this.energy = Math.min(this.maxEnergy, this.energy + 0.16);
+        }
+
+        // JUGADOR 1: WASD + J (Ataque) + U (Hab 1) + I (Hab 2)
+        // JUGADOR 2: Flechas + Numpad1/Z (Ataque) + Numpad2/X (Hab 1) + Numpad3/C (Hab 2)
+        const left = this.index === 0 ? keys['KeyA'] : keys['ArrowLeft'];
+        const right = this.index === 0 ? keys['KeyD'] : keys['ArrowRight'];
+        const jump = this.index === 0 ? keys['KeyW'] : keys['ArrowUp'];
+        const atk = this.index === 0 ? keys['KeyJ'] : (keys['Numpad1'] || keys['KeyZ']);
+        const sk1 = this.index === 0 ? keys['KeyU'] : (keys['Numpad2'] || keys['KeyX']);
+        const sk2 = this.index === 0 ? keys['KeyI'] : (keys['Numpad3'] || keys['KeyC']);
+
+        if (this.dashTimer > 0) {
+            this.dashTimer--;
+            this.vx = this.facing * 13;
+            gameState.enemies.forEach(en => {
+                if (!en.hitByDash && Math.abs(this.x - en.x) < 48 && Math.abs(this.y - en.y) < 45) {
+                    en.takeDamage(20 + saveData.upgrades.damageBonus, this.facing * 8);
+                    en.hitByDash = true;
+                    spawnParticles(en.x, en.y, "#f59e0b", 10);
+                }
+            });
+            if (gameState.boss && !gameState.boss.hitByDash && Math.abs(this.x - gameState.boss.x) < 75 && Math.abs(this.y - gameState.boss.y) < 85) {
+                gameState.boss.takeDamage(20 + saveData.upgrades.damageBonus);
+                gameState.boss.hitByDash = true;
+                spawnParticles(gameState.boss.x, gameState.boss.y, "#f59e0b", 14);
+            }
+        } else {
+            const speed = (this.heroType === 'kael' || this.heroType === 'spiderman') ? 5.2 : 4.5;
+            if (left) {
+                this.vx = -speed;
+                this.facing = -1;
+            } else if (right) {
+                this.vx = speed;
+                this.facing = 1;
+            } else {
+                this.vx *= 0.75;
+            }
+        }
+
+        if (jump && this.onGround) {
+            this.vy = -13.2;
+            this.onGround = false;
+            spawnParticles(this.x, this.y + 30, "#7dd3fc", 5);
+        }
+
+        this.vy += GRAVITY;
+        this.x += this.vx;
+        this.y += this.vy;
+
+        const minX = gameState.cameraX + 25;
+        const maxX = gameState.bossSpawned ? gameState.cameraX + canvas.width - 25 : gameState.levelLength - 30;
+        if (this.x < minX) this.x = minX;
+        if (this.x > maxX) this.x = maxX;
+
+        this.onGround = false;
+        const floorY = 550;
+
+        for (let plat of gameState.platforms) {
+            if (this.vy >= 0 &&
+                this.x + 14 > plat.x && this.x - 14 < plat.x + plat.w &&
+                this.y + 30 >= plat.y && this.y + 30 - this.vy <= plat.y + 12) {
+                this.y = plat.y - 30;
+                this.vy = 0;
+                this.onGround = true;
+                if (plat.moving) this.x += plat.vx;
+            }
+        }
+
+        if (this.y + 30 >= floorY) {
+            this.y = floorY - 30;
+            this.vy = 0;
+            this.onGround = true;
+        }
+
+        for (let haz of gameState.hazards) {
+            if (Math.abs(this.x - (haz.x + haz.w / 2)) < haz.w / 2 + 10 &&
+                this.y + 28 > haz.y) {
+                this.takeDamage();
+                this.vy = -9;
+            }
+        }
+
+        if (atk && this.attackCooldown <= 0) this.performBasicAttack();
+        if (sk1 && this.skill1Cooldown <= 0) this.performSkill1();
+        if (sk2 && this.skill2Cooldown <= 0) this.performSkill2();
+
+        this.updatePet();
+    }
+
+    performBasicAttack() {
+        const bonus = saveData.upgrades.damageBonus;
+        if (this.heroType === 'blaze') {
+            this.attackCooldown = 18;
+            gameState.projectiles.push(new Projectile(this.x + this.facing * 26, this.y - 5, this.facing * 10, 0, 14 + bonus, 'player', 'fire_slash', 16));
+        } else if (this.heroType === 'cyra') {
+            this.attackCooldown = 20;
+            gameState.projectiles.push(new Projectile(this.x + this.facing * 24, this.y - 8, this.facing * 11, 0, 14 + bonus, 'player', 'plasma_orb', 75));
+        } else if (this.heroType === 'kael') {
+            this.attackCooldown = 15;
+            gameState.projectiles.push(new Projectile(this.x + this.facing * 24, this.y - 8, this.facing * 15, 0, 13 + bonus, 'player', 'rail_bolt', 70));
+        } else if (this.heroType === 'spiderman') {
+            this.attackCooldown = 11;
+            gameState.projectiles.push(new Projectile(this.x + this.facing * 22, this.y - 8, this.facing * 15, 0, 9 + bonus, 'player', 'web_shot', 55));
+        }
+    }
+
+    performSkill1() {
+        const cdReduc = saveData.upgrades.skillCooldownReduc * 6;
+        const bonus = saveData.upgrades.damageBonus;
+
+        if (this.heroType === 'blaze') {
+            if (this.energy < 25) return;
+            this.energy -= 25;
+            this.skill1Cooldown = Math.max(30, 75 - cdReduc);
+            this.dashTimer = 14;
+            gameState.enemies.forEach(e => e.hitByDash = false);
+            if (gameState.boss) gameState.boss.hitByDash = false;
+            addFloatingText(this.x, this.y - 40, "¡PATADA METEORO!", "#fbbf24");
+
+        } else if (this.heroType === 'cyra') {
+            if (this.energy < 30) return;
+            this.energy -= 30;
+            this.skill1Cooldown = Math.max(35, 80 - cdReduc);
+            [-2.2, 0, 2.2].forEach(vy => {
+                gameState.projectiles.push(new Projectile(this.x + this.facing * 24, this.y - 8, this.facing * 11, vy, 16 + bonus, 'player', 'plasma_orb', 80));
+            });
+            addFloatingText(this.x, this.y - 40, "¡TRIPLE PLASMA!", "#22d3ee");
+
+        } else if (this.heroType === 'kael') {
+            if (this.energy < 25) return;
+            this.energy -= 25;
+            this.skill1Cooldown = Math.max(30, 70 - cdReduc);
+            [-1.8, -0.4, 1.0].forEach(vy => {
+                gameState.projectiles.push(new Projectile(this.x + this.facing * 22, this.y - 8, this.facing * 15, vy, 15 + bonus, 'player', 'rail_bolt', 75));
+            });
+            addFloatingText(this.x, this.y - 40, "¡SALVA RAILGUN!", "#34d399");
+
+        } else if (this.heroType === 'spiderman') {
+            if (this.energy < 35) return;
+            this.energy -= 35;
+            this.skill1Cooldown = Math.max(50, 110 - cdReduc);
+            addFloatingText(this.x, this.y - 45, "¡AZOTE ARÁCNIDO!", "#ef4444");
+
+            let caught = 0;
+            gameState.enemies.forEach(en => {
+                if (caught < 5 && Math.hypot(en.x - this.x, en.y - this.y) < 320) {
+                    caught++;
+                    spawnWebLine(this.x, this.y - 10, en.x, en.y);
+                    en.y = 520;
+                    en.vy = 10;
+                    en.takeDamage(25 + bonus, 0);
+                    en.stunTimer = 180;
+                    spawnParticles(en.x, en.y + 20, "#ffffff", 12);
+                }
+            });
+
+            if (gameState.boss && Math.hypot(gameState.boss.x - this.x, gameState.boss.y - this.y) < 350) {
+                spawnWebLine(this.x, this.y - 10, gameState.boss.x, gameState.boss.y);
+                gameState.boss.takeDamage(25 + bonus);
+                gameState.boss.stunTimer = 90;
+            }
+        }
+    }
+
+    performSkill2() {
+        const cdReduc = saveData.upgrades.skillCooldownReduc * 6;
+        const bonus = saveData.upgrades.damageBonus;
+
+        if (this.heroType === 'blaze') {
+            if (this.energy < 25) return;
+            this.energy -= 25;
+            this.skill2Cooldown = Math.max(30, 75 - cdReduc);
+            gameState.projectiles.push(new Projectile(this.x + this.facing * 25, this.y - 8, this.facing * 13, 0, 15 + bonus, 'player', 'solar_spear', 85));
+            addFloatingText(this.x, this.y - 40, "¡LANZA SOLAR!", "#fde047");
+
+        } else if (this.heroType === 'cyra') {
+            if (this.energy < 40) return;
+            this.energy -= 40;
+            this.skill2Cooldown = Math.max(45, 100 - cdReduc);
+            gameState.projectiles.push(new Projectile(this.x + this.facing * 30, this.y - 10, this.facing * 7, 0, 32 + bonus, 'player', 'orbital_pulse', 90));
+            addFloatingText(this.x, this.y - 40, "¡PULSO ORBITAL!", "#67e8f9");
+
+        } else if (this.heroType === 'kael') {
+            if (this.energy < 30) return;
+            this.energy -= 30;
+            this.skill2Cooldown = Math.max(35, 80 - cdReduc);
+            gameState.projectiles.push(new Projectile(this.x + this.facing * 22, this.y - 8, this.facing * 18, 0, 26 + bonus, 'player', 'sonic_blade', 95));
+            addFloatingText(this.x, this.y - 40, "¡TAJO SÓNICO!", "#6ee7b7");
+
+        } else if (this.heroType === 'spiderman') {
+            if (this.energy < 20) return;
+            this.energy -= 20;
+            this.skill2Cooldown = Math.max(25, 60 - cdReduc);
+            this.vy = -15;
+            this.vx = this.facing * 10;
+            spawnParticles(this.x, this.y, "#ffffff", 10);
+        }
+    }
+
+    updatePet() {
+        this.pet.bobTimer += 0.12;
+        const targetX = this.x - this.facing * 38;
+        const targetY = this.y - 38 + Math.sin(this.pet.bobTimer) * 6;
+        this.pet.x += (targetX - this.pet.x) * 0.12;
+        this.pet.y += (targetY - this.pet.y) * 0.12;
+
+        this.pet.shootTimer++;
+        const fireRate = Math.max(40, 95 - saveData.upgrades.sinamonPower * 10);
+
+        if (this.pet.shootTimer >= fireRate) {
+            let nearest = null;
+            let bestDist = 420;
+            gameState.enemies.forEach(en => {
+                const d = Math.hypot(en.x - this.pet.x, en.y - this.pet.y);
+                if (d < bestDist) { bestDist = d; nearest = en; }
+            });
+            if (!nearest && gameState.boss && Math.hypot(gameState.boss.x - this.pet.x, gameState.boss.y - this.pet.y) < 500) {
+                nearest = gameState.boss;
+            }
+
+            if (nearest) {
+                this.pet.shootTimer = 0;
+                const angle = Math.atan2(nearest.y - this.pet.y, nearest.x - this.pet.x);
+                const dmg = 6 + saveData.upgrades.sinamonPower * 3;
+                gameState.projectiles.push(new Projectile(
+                    this.pet.x, this.pet.y,
+                    Math.cos(angle) * 12, Math.sin(angle) * 12,
+                    dmg, 'player', 'sinamon_lightning', 50
+                ));
+            }
+        }
+    }
+
+    takeDamage() {
+        if (this.invulnTimer > 0 || this.lives <= 0) return;
+        this.lives--;
+        this.invulnTimer = 90;
+        spawnParticles(this.x, this.y, "#ef4444", 18);
+        addFloatingText(this.x, this.y - 35, "¡-1 VIDA!", "#ef4444");
+
+        if (!gameState.players.some(p => p.lives > 0)) {
+            endStage(false);
+        }
+    }
+
+    draw() {
+        if (this.lives <= 0) return;
+        if (this.invulnTimer > 0 && Math.floor(this.invulnTimer / 5) % 2 === 0) return;
+
+        drawSinamonPet(ctx, this.pet.x - gameState.cameraX, this.pet.y, this.facing, this.pet.bobTimer);
+        drawHeroSprite(ctx, this.heroType, this.x - gameState.cameraX, this.y, this.facing, this.animTimer, this.attackCooldown > 8);
+
+        ctx.fillStyle = this.index === 0 ? "#22d3ee" : "#fb7185";
+        ctx.font = "bold 11px Orbitron";
+        ctx.textAlign = "center";
+        ctx.fillText(`J${this.index + 1}`, this.x - gameState.cameraX, this.y - 44);
+    }
+}
+
+function drawSinamonPet(c, x, y, facing, timer) {
+    c.save();
+    c.translate(x, y);
+    if (facing < 0) c.scale(-1, 1);
+
+    c.fillStyle = "rgba(74, 222, 128, 0.2)";
+    c.beginPath(); c.arc(0, 0, 18 + Math.sin(timer * 2) * 2, 0, Math.PI * 2); c.fill();
+
+    c.fillStyle = "#22c55e";
+    c.beginPath(); c.ellipse(0, 2, 12, 10, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#15803d"; c.lineWidth = 2; c.stroke();
+
+    c.fillStyle = "#4ade80";
+    c.beginPath();
+    c.moveTo(-4, -6); c.lineTo(-10, -20 + Math.sin(timer) * 2); c.lineTo(0, -8);
+    c.moveTo(2, -6); c.lineTo(0, -21 - Math.sin(timer) * 2); c.lineTo(7, -7);
+    c.fill();
+
+    c.fillStyle = "#facc15";
+    c.beginPath();
+    c.moveTo(-10, 2); c.lineTo(-20, -4); c.lineTo(-16, 3); c.lineTo(-22, 8); c.lineTo(-10, 6);
+    c.closePath(); c.fill();
+
+    c.fillStyle = "#fef08a";
+    c.beginPath(); c.arc(5, -1, 2.5, 0, Math.PI * 2); c.fill();
+
+    c.restore();
+}
+
+// --- ENEMIGOS FUTURISTAS (CABALLEROS CIBER, ARQUEROS LÁSER, MAGOS DE RED, ESQUELETOS, DRONES) ---
+class Enemy {
+    constructor(type, x, y) {
+        this.type = type;
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.facing = -1;
+        this.stunTimer = 0;
+        this.animTimer = Math.random() * 50;
+        this.actionTimer = Math.floor(Math.random() * 60);
+
+        const scale = 1 + gameState.cityIdx * 0.18 + gameState.stageIdx * 0.07;
+
+        if (type === 'knight_sword') {
+            this.hp = Math.round(35 * scale); this.maxHp = this.hp; this.speed = 2.1; this.flying = false;
+        } else if (type === 'knight_archer') {
+            this.hp = Math.round(28 * scale); this.maxHp = this.hp; this.speed = 1.4; this.flying = false;
+        } else if (type === 'skeleton') {
+            this.hp = Math.round(24 * scale); this.maxHp = this.hp; this.speed = 2.7; this.flying = false;
+        } else if (type === 'mage') {
+            this.hp = Math.round(32 * scale); this.maxHp = this.hp; this.speed = 1.5; this.flying = false;
+        } else if (type === 'flying_gargoyle') {
+            this.hp = Math.round(26 * scale); this.maxHp = this.hp; this.speed = 2.6; this.flying = true;
+        }
+    }
+
+    getTargetPlayer() {
+        let best = null, minD = Infinity;
+        gameState.players.forEach(p => {
+            if (p.lives > 0) {
+                const d = Math.hypot(p.x - this.x, p.y - this.y);
+                if (d < minD) { minD = d; best = p; }
+            }
+        });
+        return { player: best, dist: minD };
+    }
+
+    update() {
+        this.animTimer++;
+        if (this.stunTimer > 0) { this.stunTimer--; return; }
+
+        const { player, dist } = this.getTargetPlayer();
+        if (!player || dist > 850) return;
+
+        this.facing = player.x >= this.x ? 1 : -1;
+        this.actionTimer++;
+
+        if (this.flying) {
+            const angle = Math.atan2((player.y - 25) - this.y, player.x - this.x);
+            this.vx = Math.cos(angle) * this.speed;
+            this.vy = Math.sin(angle) * this.speed + Math.sin(this.animTimer * 0.1) * 1.2;
+            this.x += this.vx;
+            this.y += this.vy;
+            if (dist < 42 && player.invulnTimer <= 0) player.takeDamage();
+        } else {
+            this.vy += GRAVITY;
+            if (this.type === 'knight_sword' || this.type === 'skeleton') {
+                if (dist > 34) {
+                    this.vx = this.facing * this.speed;
+                } else {
+                    this.vx = 0;
+                    if (this.actionTimer % 45 === 0) player.takeDamage();
+                }
+            } else {
+                if (dist > 360) this.vx = this.facing * this.speed;
+                else if (dist < 170) this.vx = -this.facing * this.speed * 0.8;
+                else this.vx = 0;
+
+                const rate = this.type === 'knight_archer' ? 115 : 130;
+                if (this.actionTimer % rate === 0 && dist < 550) {
+                    const angle = Math.atan2((player.y - 10) - (this.y - 12), player.x - this.x);
+                    const pType = this.type === 'knight_archer' ? 'enemy_arrow' : 'enemy_magic';
+                    const spd = this.type === 'knight_archer' ? 7.5 : 6.2;
+                    gameState.projectiles.push(new Projectile(
+                        this.x + this.facing * 16, this.y - 12,
+                        Math.cos(angle) * spd, Math.sin(angle) * spd,
+                        1, 'enemy', pType, 110
+                    ));
+                }
+            }
+
+            this.x += this.vx;
+            this.y += this.vy;
+
+            if (this.y + 28 >= 550) { this.y = 550 - 28; this.vy = 0; }
+            for (let plat of gameState.platforms) {
+                if (this.vy >= 0 &&
+                    this.x + 12 > plat.x && this.x - 12 < plat.x + plat.w &&
+                    this.y + 28 >= plat.y && this.y + 28 - this.vy <= plat.y + 12) {
+                    this.y = plat.y - 28;
+                    this.vy = 0;
+                }
+            }
+        }
+    }
+
+    takeDamage(dmg, knockbackX = 0) {
+        this.hp -= dmg;
+        this.x += knockbackX;
+        addFloatingText(this.x, this.y - 30, `-${dmg}`, "#fde047");
+        if (this.hp <= 0) {
+            spawnParticles(this.x, this.y, "#38bdf8", 15);
+            const dropCount = 1 + Math.floor(Math.random() * 2);
+            for (let i = 0; i < dropCount; i++) {
+                gameState.coins.push({
+                    x: this.x + (Math.random() - 0.5) * 20,
+                    y: this.y,
+                    vy: -6 - Math.random() * 3,
+                    value: 6 + gameState.cityIdx * 2
+                });
+            }
+        }
+    }
+
+    draw() {
+        const sx = this.x - gameState.cameraX;
+        if (sx < -60 || sx > canvas.width + 60) return;
+
+        ctx.save();
+        ctx.translate(sx, this.y);
+
+        ctx.fillStyle = "#111";
+        ctx.fillRect(-18, -42, 36, 5);
+        ctx.fillStyle = "#f43f5e";
+        ctx.fillRect(-18, -42, 36 * Math.max(0, this.hp / this.maxHp), 5);
+
+        if (this.stunTimer > 0) {
+            ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(0, 0, 20, 26, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        if (this.facing < 0) ctx.scale(-1, 1);
+        const walk = Math.sin(this.animTimer * 0.22);
+
+        if (this.type === 'knight_sword' || this.type === 'knight_archer') {
+            ctx.fillStyle = "#334155";
+            ctx.beginPath();
+            ctx.moveTo(-11, -14); ctx.lineTo(11, -14); ctx.lineTo(9, 14); ctx.lineTo(-9, 14);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5; ctx.stroke();
+
+            ctx.fillStyle = "#475569";
+            ctx.beginPath(); ctx.arc(0, -22, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = this.type === 'knight_sword' ? "#ef4444" : "#22d3ee";
+            ctx.fillRect(2, -24, 6, 3);
+
+            ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(-4, 14); ctx.lineTo(-6 - walk * 7, 28);
+            ctx.moveTo(4, 14); ctx.lineTo(6 + walk * 7, 28);
+            ctx.stroke();
+
+            if (this.type === 'knight_sword') {
+                ctx.fillStyle = "#38bdf8";
+                ctx.fillRect(10, -24, 4, 28);
+            } else {
+                ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(8, -6, 15, -1.2, 1.2); ctx.stroke();
+            }
+        } else if (this.type === 'skeleton') {
+            ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-8, -6); ctx.lineTo(8, -6); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke();
+            ctx.fillStyle = "#f8fafc";
+            ctx.beginPath(); ctx.arc(0, -21, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ef4444"; ctx.fillRect(3, -23, 3, 3);
+            ctx.beginPath();
+            ctx.moveTo(-3, 12); ctx.lineTo(-7 - walk * 8, 28);
+            ctx.moveTo(3, 12); ctx.lineTo(7 + walk * 8, 28);
+            ctx.stroke();
+        } else if (this.type === 'mage') {
+            ctx.fillStyle = "#312e81";
+            ctx.beginPath();
+            ctx.moveTo(-10, -14); ctx.lineTo(10, -14); ctx.lineTo(15, 28); ctx.lineTo(-15, 28);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#4338ca";
+            ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(14, -22); ctx.lineTo(0, -44); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#22d3ee";
+            ctx.beginPath(); ctx.arc(13, -15, 5, 0, Math.PI * 2); ctx.fill();
+        } else if (this.type === 'flying_gargoyle') {
+            const flap = Math.sin(this.animTimer * 0.35) * 14;
+            ctx.fillStyle = "#0284c7";
+            ctx.beginPath();
+            ctx.moveTo(0, -5); ctx.lineTo(-24, -22 + flap); ctx.lineTo(-14, 6);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath(); ctx.ellipse(0, 0, 14, 11, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f43f5e";
+            ctx.beginPath(); ctx.arc(7, -3, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.restore();
+    }
+}
+
+// --- JEFES FINALES CON MÚLTIPLES FASES ---
+class Boss {
+    constructor(cityIdx, x, y) {
+        this.cityIdx = cityIdx;
+        this.name = CITIES[cityIdx].bossName;
+        this.type = CITIES[cityIdx].bossType;
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.facing = -1;
+        this.maxHp = 360 + cityIdx * 115;
+        this.hp = this.maxHp;
+        this.timer = 0;
+        this.stunTimer = 0;
+        this.enraged = false;
+    }
+
+    update() {
+        this.timer++;
+        if (this.stunTimer > 0) { this.stunTimer--; return; }
+
+        if (!this.enraged && this.hp < this.maxHp * 0.5) {
+            this.enraged = true;
+            addFloatingText(this.x, this.y - 90, "¡SOBRECARGA DE COMBATE!", "#f43f5e");
+            spawnParticles(this.x, this.y, "#f43f5e", 30);
+        }
+
+        const target = gameState.players.find(p => p.lives > 0);
+        if (!target) return;
+
+        this.facing = target.x >= this.x ? 1 : -1;
+        const speedMult = this.enraged ? 1.5 : 1.0;
+
+        if (this.type === 'sandworm') {
+            this.x += Math.sin(this.timer * 0.03) * 4 * speedMult;
+            this.y = 480 + Math.sin(this.timer * 0.06) * 45;
+            if (this.timer % (this.enraged ? 55 : 85) === 0) {
+                for (let a = -0.6; a <= 0.6; a += 0.3) {
+                    const baseAngle = Math.atan2(target.y - this.y, target.x - this.x) + a;
+                    gameState.projectiles.push(new Projectile(this.x, this.y - 30, Math.cos(baseAngle) * 8, Math.sin(baseAngle) * 8, 1, 'enemy', 'boss_orb', 130));
+                }
+            }
+        } else if (this.type === 'dragon' || this.type === 'valkyrie') {
+            this.x += Math.cos(this.timer * 0.025) * 4.5 * speedMult;
+            this.y = 330 + Math.sin(this.timer * 0.05) * 75;
+
+            if (this.timer % (this.enraged ? 50 : 75) === 0) {
+                const angle = Math.atan2(target.y - this.y, target.x - this.x);
+                [-0.22, 0, 0.22].forEach(offset => {
+                    gameState.projectiles.push(new Projectile(
+                        this.x + this.facing * 40, this.y,
+                        Math.cos(angle + offset) * 9, Math.sin(angle + offset) * 9,
+                        1, 'enemy', 'dragon_fire', 130
+                    ));
+                });
+            }
+            if (this.timer % (this.enraged ? 90 : 140) === 0) {
+                for (let i = 0; i < 4; i++) {
+                    const dropX = gameState.cameraX + 150 + i * 240;
+                    gameState.projectiles.push(new Projectile(dropX, 40, 0, 7.5, 1, 'enemy', 'dragon_fire', 110));
+                }
+            }
+        } else {
+            this.vy += GRAVITY;
+            if (Math.abs(target.x - this.x) > 140) this.vx = this.facing * 2.2 * speedMult;
+            else this.vx = 0;
+
+            if (this.timer % (this.enraged ? 110 : 150) === 0 && this.y >= 460) {
+                this.vy = -14;
+                this.vx = this.facing * 6;
+            }
+            if (this.timer % (this.enraged ? 60 : 90) === 0) {
+                const angle = Math.atan2(target.y - (this.y - 20), target.x - this.x);
+                gameState.projectiles.push(new Projectile(this.x + this.facing * 35, this.y - 20, Math.cos(angle) * 8.5, Math.sin(angle) * 8.5, 1, 'enemy', 'boss_orb', 130));
+                if (this.enraged) {
+                    gameState.projectiles.push(new Projectile(this.x + this.facing * 35, 535, this.facing * 9, 0, 1, 'enemy', 'boss_orb', 120));
+                }
+            }
+
+            this.x += this.vx;
+            this.y += this.vy;
+            if (this.y > 495) { this.y = 495; this.vy = 0; }
+        }
+
+        const minArena = gameState.cameraX + 80;
+        const maxArena = gameState.cameraX + canvas.width - 80;
+        if (this.x < minArena) this.x = minArena;
+        if (this.x > maxArena) this.x = maxArena;
+
+        gameState.players.forEach(p => {
+            if (p.lives > 0 && Math.abs(p.x - this.x) < 55 && Math.abs(p.y - this.y) < 65) {
+                p.takeDamage();
+            }
+        });
+    }
+
+    takeDamage(dmg) {
+        this.hp -= dmg;
+        addFloatingText(this.x + (Math.random() - 0.5) * 40, this.y - 60, `-${dmg}`, "#38bdf8");
+        if (this.hp <= 0) {
+            spawnParticles(this.x, this.y, "#38bdf8", 45);
+            saveData.coins += 45 + this.cityIdx * 18;
+            endStage(true);
+        }
+    }
+
+    draw() {
+        const sx = this.x - gameState.cameraX;
+        ctx.save();
+        ctx.translate(sx, this.y);
+        if (this.facing < 0) ctx.scale(-1, 1);
+
+        const pulse = Math.sin(this.timer * 0.15) * 4;
+
+        if (this.type === 'sandworm') {
+            for (let i = 4; i >= 0; i--) {
+                const segX = -i * 22;
+                const segY = Math.sin(this.timer * 0.1 + i) * 14;
+                ctx.fillStyle = i % 2 === 0 ? "#ea580c" : "#1e293b";
+                ctx.beginPath(); ctx.arc(segX, segY, 34 - i * 3, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.stroke();
+            }
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath(); ctx.arc(14, 0, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f43f5e";
+            for (let t = -14; t <= 14; t += 7) {
+                ctx.beginPath(); ctx.moveTo(22, t); ctx.lineTo(35, t + 3); ctx.lineTo(22, t + 6); ctx.fill();
+            }
+        } else if (this.type === 'dragon') {
+            const wingFlap = Math.sin(this.timer * 0.2) * 28;
+            ctx.fillStyle = "#881337";
+            ctx.beginPath();
+            ctx.moveTo(-10, -20); ctx.lineTo(-75, -75 + wingFlap); ctx.lineTo(-40, 10);
+            ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = "#be123c";
+            ctx.beginPath(); ctx.ellipse(0, 0, 50, 34, -0.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(25, -15); ctx.lineTo(62, -45 + pulse * 0.5); ctx.lineTo(75, -25); ctx.lineTo(35, 5);
+            ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = "#22d3ee";
+            ctx.beginPath(); ctx.moveTo(45, -40); ctx.lineTo(25, -65); ctx.lineTo(52, -42); ctx.fill();
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath(); ctx.arc(58, -34, 4, 0, Math.PI * 2); ctx.fill();
+        } else {
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.moveTo(-36, -45 + pulse); ctx.lineTo(36, -45 + pulse); ctx.lineTo(44, 45); ctx.lineTo(-44, 45);
+            ctx.closePath(); ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = this.enraged ? "#f43f5e" : "#22d3ee";
+            ctx.stroke();
+
+            ctx.fillStyle = this.enraged ? "#f43f5e" : "#38bdf8";
+            ctx.beginPath(); ctx.arc(12, -25 + pulse, 14, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.restore();
+    }
+}
+
+class Projectile {
+    constructor(x, y, vx, vy, damage, owner, kind, life) {
+        this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+        this.damage = damage; this.owner = owner; this.kind = kind; this.life = life;
+    }
+
+    update() {
+        this.x += this.vx; this.y += this.vy; this.life--;
+
+        if (this.owner === 'player') {
+            for (let en of gameState.enemies) {
+                if (en.hp > 0 && Math.abs(this.x - en.x) < 26 && Math.abs(this.y - en.y) < 32) {
+                    const push = this.kind === 'solar_spear' ? Math.sign(this.vx) * 28 : Math.sign(this.vx) * 5;
+                    en.takeDamage(this.damage, push);
+                    spawnParticles(this.x, this.y, "#38bdf8", 8);
+                    if (this.kind !== 'sonic_blade' && this.kind !== 'orbital_pulse') this.life = 0;
+                    break;
+                }
+            }
+            if (this.life > 0 && gameState.boss && gameState.boss.hp > 0) {
+                if (Math.abs(this.x - gameState.boss.x) < 60 && Math.abs(this.y - gameState.boss.y) < 65) {
+                    gameState.boss.takeDamage(this.damage);
+                    spawnParticles(this.x, this.y, "#22d3ee", 10);
+                    this.life = 0;
+                }
+            }
+        } else {
+            for (let p of gameState.players) {
+                if (p.lives > 0 && Math.abs(this.x - p.x) < 18 && Math.abs(this.y - p.y) < 28) {
+                    p.takeDamage();
+                    this.life = 0;
+                    break;
+                }
+            }
+        }
+    }
+
+    draw() {
+        const sx = this.x - gameState.cameraX;
+        ctx.save();
+        ctx.translate(sx, this.y);
+
+        if (this.kind === 'fire_slash') {
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath(); ctx.arc(0, 0, 16, -1.1, 1.1); ctx.fill();
+        } else if (this.kind === 'solar_spear') {
+            ctx.fillStyle = "#fde047";
+            ctx.fillRect(-22, -3, 44, 6);
+            ctx.beginPath(); ctx.moveTo(22, -7); ctx.lineTo(34, 0); ctx.lineTo(22, 7); ctx.fill();
+        } else if (this.kind === 'plasma_orb' || this.kind === 'orbital_pulse') {
+            const r = this.kind === 'orbital_pulse' ? 22 : 8;
+            ctx.fillStyle = "#06b6d4";
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#cffafe";
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2); ctx.fill();
+        } else if (this.kind === 'rail_bolt' || this.kind === 'sonic_blade' || this.kind === 'enemy_arrow') {
+            ctx.rotate(Math.atan2(this.vy, this.vx));
+            ctx.strokeStyle = this.kind === 'enemy_arrow' ? "#f43f5e" : (this.kind === 'sonic_blade' ? "#34d399" : "#22d3ee");
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.stroke();
+        } else if (this.kind === 'web_shot') {
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (this.kind === 'sinamon_lightning') {
+            ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(0, 4); ctx.lineTo(10, -3); ctx.stroke();
+        } else {
+            ctx.fillStyle = "#f43f5e";
+            ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.restore();
+    }
+}
+
+let webLines = [];
+function spawnWebLine(x1, y1, x2, y2) { webLines.push({ x1, y1, x2, y2, life: 22 }); }
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        gameState.particles.push({ x, y, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9 - 2, color, life: 20 + Math.random() * 15 });
+    }
+}
+function addFloatingText(x, y, text, color) { gameState.floatingTexts.push({ x, y, text, color, life: 45 }); }
+
+// --- GENERACIÓN DE SECTORES EN LAS 10 CIUDADES CELESTES ---
+function startStage(cityIdx, stageIdx) {
+    showScreen(null);
+    gameState.running = true;
+    gameState.cityIdx = cityIdx;
+    gameState.stageIdx = stageIdx;
+    gameState.cameraX = 0;
+    gameState.levelLength = 3200 + stageIdx * 350;
+    gameState.enemies = [];
+    gameState.projectiles = [];
+    gameState.platforms = [];
+    gameState.hazards = [];
+    gameState.coins = [];
+    gameState.particles = [];
+    gameState.floatingTexts = [];
+    gameState.boss = null;
+    gameState.bossSpawned = false;
+    gameState.frame = 0;
+
+    gameState.players = [new Player(0, selectedHeroes[0], 110, 450)];
+    if (playerCount === 2) {
+        gameState.players.push(new Player(1, selectedHeroes[1], 70, 450));
+    }
+
+    const theme = CITIES[cityIdx].theme;
+    const step = 285 - stageIdx * 10;
+    for (let px = 320; px < gameState.levelLength - 550; px += step) {
+        const py = 325 + ((px * (stageIdx + 1) * 37) % 135);
+        const pw = 135 + (px % 70);
+        const isMoving = (px % 2 === 0);
+        gameState.platforms.push({
+            x: px, y: py, w: pw, h: 18,
+            moving: isMoving,
+            vx: isMoving ? 1.7 : 0,
+            minX: px - 65, maxX: px + 65
+        });
+
+        if (px % 570 < 285) {
+            gameState.hazards.push({
+                x: px + 20, y: 536, w: 85, h: 14,
+                type: theme === 'magma_city' ? 'lava' : 'laser'
+            });
+        }
+    }
+
+    const enemyPool = ['knight_sword', 'knight_archer', 'skeleton', 'mage', 'flying_gargoyle'];
+    const enemyCount = 11 + cityIdx * 2 + stageIdx * 3;
+    for (let i = 0; i < enemyCount; i++) {
+        const ex = 480 + i * ((gameState.levelLength - 950) / enemyCount);
+        const type = enemyPool[(i + cityIdx + stageIdx) % enemyPool.length];
+        const ey = type === 'flying_gargoyle' ? 250 + (i % 3) * 55 : 480;
+        gameState.enemies.push(new Enemy(type, ex, ey));
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+function endStage(victory) {
+    gameState.running = false;
+    const title = document.getElementById('end-title');
+    const sub = document.getElementById('end-subtitle');
+    const btnNext = document.getElementById('btn-next-stage');
+
+    if (victory) {
+        saveData.completedStages[`${gameState.cityIdx}-${gameState.stageIdx}`] = true;
+        if (gameState.stageIdx === 4 && saveData.unlockedCities === gameState.cityIdx + 1 && saveData.unlockedCities < 10) {
+            saveData.unlockedCities++;
+        }
+        writeSave();
+
+        title.textContent = gameState.stageIdx === 4 ? `¡JEFE neutralizado: ${CITIES[gameState.cityIdx].bossName.toUpperCase()}!` : `¡SECTOR ${gameState.stageIdx + 1} ASEGURADO!`;
+        title.style.color = "#4ade80";
+        sub.textContent = `Ciudad: ${CITIES[gameState.cityIdx].name} — Créditos totales: ${saveData.coins} 🪙`;
+        btnNext.classList.remove('hidden');
+    } else {
+        title.textContent = "HÉROES FUERA DE LÍNEA";
+        title.style.color = "#f43f5e";
+        sub.textContent = "Visita el Hangar del Zorro Cibernético para mejorar tu energía y daño.";
+        btnNext.classList.add('hidden');
+    }
+
+    showScreen('screen-stage-end');
+}
+
+function nextStage() {
+    if (gameState.stageIdx < 4) {
+        startStage(gameState.cityIdx, gameState.stageIdx + 1);
+    } else if (gameState.cityIdx < 9) {
+        startStage(gameState.cityIdx + 1, 0);
+    } else {
+        goToWorldMap();
+    }
+}
+
+// --- ENTORNO FUTURISTA DE CIUDADES CELESTES Y HUD ---
+function drawEnvironment() {
+    const city = CITIES[gameState.cityIdx];
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, city.skyTop);
+    grad.addColorStop(1, city.skyBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Rascacielos futuristas en las nubes con ventanas iluminadas
+    const parallaxX = gameState.cameraX * 0.28;
+    for (let i = -1; i < 8; i++) {
+        const bx = i * 210 - (parallaxX % 210);
+        const bh = 180 + ((Math.abs(i * 73 + gameState.cityIdx * 31)) % 170);
+        const by = 550 - bh;
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+        ctx.fillRect(bx + 25, by, 110, bh);
+        ctx.strokeStyle = city.trimColor;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx + 25, by, 110, bh);
+
+        // Franjas de luz tecnológica
+        ctx.fillStyle = city.trimColor;
+        for (let wy = by + 20; wy < 520; wy += 28) {
+            ctx.fillRect(bx + 40, wy, 16, 4);
+            ctx.fillRect(bx + 72, wy, 16, 4);
+            ctx.fillRect(bx + 104, wy, 16, 4);
+        }
+    }
+
+    // Cubierta principal de la ciudad celeste
+    ctx.fillStyle = city.deckColor;
+    ctx.fillRect(0, 550, canvas.width, 90);
+    ctx.fillStyle = city.trimColor;
+    ctx.fillRect(0, 550, canvas.width, 6);
+
+    // Plataformas tecnológicas flotantes
+    for (let plat of gameState.platforms) {
+        if (plat.moving) {
+            plat.x += plat.vx;
+            if (plat.x < plat.minX || plat.x > plat.maxX) plat.vx *= -1;
+        }
+        const sx = plat.x - gameState.cameraX;
+        if (sx + plat.w < 0 || sx > canvas.width) continue;
+
+        ctx.fillStyle = city.deckColor;
+        ctx.fillRect(sx, plat.y, plat.w, plat.h);
+        ctx.fillStyle = city.trimColor;
+        ctx.fillRect(sx, plat.y, plat.w, 4);
+        ctx.strokeStyle = "#0f172a";
+        ctx.strokeRect(sx, plat.y, plat.w, plat.h);
+    }
+
+    // Obstáculos para saltar
+    for (let haz of gameState.hazards) {
+        const sx = haz.x - gameState.cameraX;
+        if (sx + haz.w < 0 || sx > canvas.width) continue;
+
+        if (haz.type === 'lava') {
+            ctx.fillStyle = "#f43f5e";
+            ctx.fillRect(sx, haz.y, haz.w, haz.h);
+        } else {
+            ctx.fillStyle = "#22d3ee";
+            for (let x = sx; x < sx + haz.w; x += 14) {
+                ctx.beginPath();
+                ctx.moveTo(x, 550); ctx.lineTo(x + 7, 535); ctx.lineTo(x + 14, 550);
+                ctx.fill();
+            }
+        }
+    }
+}
+
+function drawHUD() {
+    gameState.players.forEach((p, idx) => {
+        const baseX = 20 + idx * 240;
+        const baseY = 18;
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+        ctx.strokeStyle = idx === 0 ? "#22d3ee" : "#fb7185";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(baseX - 8, baseY - 8, 220, 96, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        for (let h = 0; h < 3; h++) {
+            drawHeart(ctx, baseX + 12 + h * 28, baseY + 12, h < p.lives ? "#ef4444" : "#334155");
+        }
+
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(baseX, baseY + 30, 140, 11);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(baseX, baseY + 30, 140 * (p.energy / p.maxEnergy), 11);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(baseX, baseY + 30, 140, 11);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(baseX, baseY + 44, 50, 42);
+        ctx.clip();
+        drawHeroSprite(ctx, p.heroType, baseX + 24, baseY + 72, 1, gameState.frame * 0.5, false);
+        ctx.restore();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 11px Orbitron";
+        ctx.textAlign = "left";
+        ctx.fillText(`J${idx + 1}: ${p.heroType.toUpperCase()}`, baseX + 54, baseY + 62);
+        ctx.fillStyle = "#4ade80";
+        ctx.font = "11px Roboto";
+        ctx.fillText(`+ Sinamon`, baseX + 54, baseY + 77);
+    });
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(canvas.width - 195, 14, 180, 44, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 17px Orbitron";
+    ctx.textAlign = "right";
+    ctx.fillText(`🪙 ${saveData.coins}`, canvas.width - 28, 42);
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+    ctx.fillRect(canvas.width / 2 - 185, 12, 370, 32);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 12px Orbitron";
+    ctx.textAlign = "center";
+    ctx.fillText(`${CITIES[gameState.cityIdx].name} — SECTOR ${gameState.stageIdx + 1}/5`, canvas.width / 2, 32);
+
+    if (gameState.boss && gameState.boss.hp > 0) {
+        const bw = 540;
+        const bx = canvas.width / 2 - bw / 2;
+        ctx.fillStyle = "rgba(0,0,0,0.82)";
+        ctx.fillRect(bx - 4, 60, bw + 8, 28);
+        ctx.fillStyle = "#f43f5e";
+        ctx.fillRect(bx, 64, bw * Math.max(0, gameState.boss.hp / gameState.boss.maxHp), 20);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 12px Orbitron";
+        ctx.fillText(`JEFE: ${gameState.boss.name}`, canvas.width / 2, 79);
+    }
+}
+
+function drawHeart(c, x, y, color) {
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0, 6);
+    c.bezierCurveTo(-12, -6, -12, -14, 0, -6);
+    c.bezierCurveTo(12, -14, 12, -6, 0, 6);
+    c.fill();
+    c.restore();
+}
+
+function gameLoop() {
+    if (!gameState.running) return;
+    gameState.frame++;
+
+    let leadX = 0;
+    gameState.players.forEach(p => {
+        p.update();
+        if (p.lives > 0 && p.x > leadX) leadX = p.x;
+    });
+
+    if (!gameState.bossSpawned) {
+        const targetCam = leadX - canvas.width * 0.35;
+        if (targetCam > gameState.cameraX) {
+            gameState.cameraX = Math.min(gameState.levelLength - canvas.width, targetCam);
+        }
+
+        if (gameState.cameraX >= gameState.levelLength - canvas.width - 20) {
+            gameState.bossSpawned = true;
+            gameState.boss = new Boss(gameState.cityIdx, gameState.cameraX + canvas.width - 180, 460);
+            addFloatingText(gameState.cameraX + canvas.width / 2, 250, `¡ALERTA: ${gameState.boss.name.toUpperCase()}!`, "#f43f5e");
+        }
+    }
+
+    gameState.enemies.forEach(e => e.update());
+    gameState.enemies = gameState.enemies.filter(e => e.hp > 0);
+
+    if (gameState.boss) gameState.boss.update();
+
+    gameState.projectiles.forEach(pr => pr.update());
+    gameState.projectiles = gameState.projectiles.filter(pr => pr.life > 0);
+
+    gameState.coins.forEach(coin => {
+        coin.y += coin.vy;
+        coin.vy += 0.4;
+        if (coin.y > 535) { coin.y = 535; coin.vy = 0; }
+
+        gameState.players.forEach(p => {
+            if (p.lives > 0 && Math.hypot(p.x - coin.x, p.y - coin.y) < 38) {
+                saveData.coins += coin.value;
+                coin.collected = true;
+                addFloatingText(coin.x, coin.y - 15, `+${coin.value} 🪙`, "#fbbf24");
+            }
+        });
+    });
+    gameState.coins = gameState.coins.filter(c => !c.collected);
+
+    gameState.particles.forEach(pt => { pt.x += pt.vx; pt.y += pt.vy; pt.life--; });
+    gameState.particles = gameState.particles.filter(pt => pt.life > 0);
+
+    gameState.floatingTexts.forEach(ft => { ft.y -= 0.9; ft.life--; });
+    gameState.floatingTexts = gameState.floatingTexts.filter(ft => ft.life > 0);
+
+    webLines.forEach(wl => wl.life--);
+    webLines = webLines.filter(wl => wl.life > 0);
+
+    drawEnvironment();
+
+    gameState.coins.forEach(c => {
+        const sx = c.x - gameState.cameraX;
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.arc(sx, c.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2; ctx.stroke();
+    });
+
+    webLines.forEach(wl => {
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(wl.x1 - gameState.cameraX, wl.y1); ctx.lineTo(wl.x2 - gameState.cameraX, wl.y2); ctx.stroke();
+    });
+
+    gameState.enemies.forEach(e => e.draw());
+    if (gameState.boss) gameState.boss.draw();
+    gameState.players.forEach(p => p.draw());
+    gameState.projectiles.forEach(pr => pr.draw());
+
+    gameState.particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - gameState.cameraX, pt.y, 4, 4);
+    });
+
+    gameState.floatingTexts.forEach(ft => {
+        ctx.fillStyle = ft.color;
+        ctx.font = "bold 14px Orbitron";
+        ctx.textAlign = "center";
+        ctx.fillText(ft.text, ft.x - gameState.cameraX, ft.y);
+    });
+
+    drawHUD();
+
+    requestAnimationFrame(gameLoop);
+}
+
+updateStartScreenUI();
+setPlayerMode(1);
+</script>
+</body>
+</html>
