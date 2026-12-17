@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crónicas de los Siete Reinos — Run & Gun 2D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0e17;
+      color: #f4f6fb;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 1120px;
+      max-width: 100vw;
+      aspect-ratio: 1120 / 630;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      border: 2px solid #2b354d;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #111625;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 24, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      z-index: 10;
+    }
+    .overlay.active { display: flex; }
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      color: #ffd166;
+      text-shadow: 0 3px 0 #5c3a00;
+    }
+    .subtitle {
+      color: #9fb0d0;
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      max-width: 740px;
+    }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      width: 100%;
+      max-width: 820px;
+      margin-bottom: 18px;
+    }
+    .slot-card {
+      background: #172036;
+      border: 2px solid #2f3f63;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.14s, background 0.14s;
+    }
+    .slot-card:hover {
+      transform: translateY(-3px);
+      border-color: #ffd166;
+      background: #1d2945;
+    }
+    .slot-title { font-weight: 700; color: #ffd166; font-size: 1.05rem; margin-bottom: 6px; }
+    .slot-meta { font-size: 0.85rem; color: #c7d4ee; line-height: 1.45; }
+    .slot-actions { margin-top: 10px; display: flex; gap: 8px; }
+    button {
+      background: #2b4c7e;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.15s;
+    }
+    button:hover { background: #3b66a8; }
+    button.primary { background: #e09f3e; color: #111; }
+    button.primary:hover { background: #f2b454; }
+    button.danger { background: #8e2430; }
+    button.danger:hover { background: #b32d3c; }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 920px;
+      margin: 12px 0 18px;
+    }
+    .char-card {
+      background: #172036;
+      border: 2px solid #2f3f63;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.14s;
+    }
+    .char-card.selected-p1 { border-color: #4cc9f0; box-shadow: 0 0 12px rgba(76, 201, 240, 0.35); }
+    .char-card.selected-p2 { border-color: #f72585; box-shadow: 0 0 12px rgba(247, 37, 133, 0.35); }
+    .char-card.selected-p1.selected-p2 { border-color: #ffd166; }
+    .char-name { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .char-skill { font-size: 0.78rem; color: #b8c7e6; line-height: 1.35; }
+
+    .controls-bar {
+      display: flex;
+      gap: 24px;
+      font-size: 0.78rem;
+      color: #a9bbd9;
+      background: #131b2e;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #263452;
+      margin-bottom: 14px;
+    }
+    .top-bar-controls {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 15;
+      display: flex;
+      gap: 8px;
+    }
+    .top-bar-controls button { padding: 5px 10px; font-size: 0.75rem; opacity: 0.88; }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="game" width="1120" height="630"></canvas>
+
+    <div class="top-bar-controls">
+      <button onclick="openSaveScreen()">Guardar / Ranuras</button>
+      <button onclick="openMapScreen()">Mapa (7 Reinos)</button>
+    </div>
+
+    <!-- PANTALLA 1: 3 RANURAS DE GUARDADO -->
+    <div id="save-screen" class="overlay active">
+      <h1>CRÓNICAS DE LOS SIETE REINOS</h1>
+      <p class="subtitle">
+        Aventura y misterio en 2D al estilo Run &amp; Gun: 7 reinos, 5 fases por reino, jefes finales,
+        modo 1 o 2 jugadores y 3 ranuras de guardado automáticas.
+      </p>
+      <div id="slots-container" class="slots-grid"></div>
+      <div style="font-size:0.8rem; color:#8da2c7;">
+        Selecciona una ranura para cargar tu progreso o iniciar una nueva partida.
+      </div>
+    </div>
+
+    <!-- PANTALLA 2: SELECCIÓN DE PERSONAJES (J1 / J2) -->
+    <div id="select-screen" class="overlay">
+      <h1>ELIGE TUS HÉROES</h1>
+      <p class="subtitle" id="select-info">
+        Ranura activa: <strong id="active-slot-label">1</strong> · Elige personaje para <strong>Jugador 1</strong> (y opcionalmente <strong>Jugador 2</strong>).
+      </p>
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:6px;">
+        <button id="btn-mode-1p" class="primary" onclick="setPlayerMode(1)">1 Jugador</button>
+        <button id="btn-mode-2p" onclick="setPlayerMode(2)">2 Jugadores (Cooperativo)</button>
+      </div>
+      <div id="char-grid" class="char-grid"></div>
+      <div class="controls-bar">
+        <div><strong>J1:</strong> WASD mover/saltar · J ataque · K patada/hab.1 · L lanza/hab.2</div>
+        <div><strong>J2:</strong> Flechas mover/saltar · Numpad1 / Z ataque · Numpad2 / X hab.1 · Numpad3 / C hab.2</div>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <button onclick="showScreen('save-screen')">← Ranuras</button>
+        <button class="primary" onclick="startSelectedStage()">Entrar al Reino →</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 3: MAPA DE 7 REINOS (5 FASES CADA UNO) -->
+    <div id="map-screen" class="overlay">
+      <h1>MAPA DE LOS SIETE REINOS</h1>
+      <p class="subtitle">
+        Cada reino tiene <strong>5 fases</strong>: las fases 1–4 son de avance y exploración, y la <strong>Fase 5</strong> enfrenta al <strong>Jefe del Reino</strong>.
+      </p>
+      <div id="map-realms" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; width:100%; max-width:980px; margin-bottom:14px;"></div>
+      <div style="display:flex; gap:12px;">
+        <button onclick="showScreen('select-screen')">Cambiar Personajes</button>
+        <button class="primary" onclick="startSelectedStage()">Jugar Fase Actual</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 4: FIN DE FASE / GAME OVER / VICTORIA -->
+    <div id="end-screen" class="overlay">
+      <h1 id="end-title">FASE COMPLETADA</h1>
+      <p class="subtitle" id="end-desc"></p>
+      <div style="display:flex; gap:12px;">
+        <button onclick="openMapScreen()">Ver Mapa</button>
+        <button id="end-next-btn" class="primary" onclick="handleEndPrimary()">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+const GROUND_Y = 530;
+
+const REALMS = [
+  { id: 0, name: 'Reino del Bosque', boss: 'Guardián Arbóreo', skyTop: '#132a1e', skyBot: '#27543a', ground: '#2d4728', accent: '#6ee7b7', clue: 'Susurros antiguos guían hacia el corazón del bosque.' },
+  { id: 1, name: 'Reino del Cielo', boss: 'Señor de las Tormentas', skyTop: '#16294a', skyBot: '#4379b8', ground: '#cfd9e8', accent: '#bae6fd', clue: 'Las nubes ocultan templos suspendidos sobre el vacío.' },
+  { id: 2, name: 'Reino de las Montañas', boss: 'Coloso de Piedra', skyTop: '#24202b', skyBot: '#52475c', ground: '#5e5866', accent: '#fbbf24', clue: 'Ecos de herreros forjaron armas contra dragones.' },
+  { id: 3, name: 'Reino del Hielo', boss: 'Emperatriz de Escarcha', skyTop: '#0d2238', skyBot: '#255c82', ground: '#a5f3fc', accent: '#e0f2fe', clue: 'Bajo el glaciar duerme un sello de tiempos olvidados.' },
+  { id: 4, name: 'Reino del Desierto', boss: 'Gusano Gigante de las Dunas', skyTop: '#4a2511', skyBot: '#b86b28', ground: '#d99b43', accent: '#fde68a', clue: 'Las arenas tiemblan cuando el coloso despierta.' },
+  { id: 5, name: 'Pantano Oscuro', boss: 'Bruja del Pantano', skyTop: '#121a14', skyBot: '#243829', ground: '#2b3a24', accent: '#a3e635', clue: 'Luces fatuas marcan el sendero hacia el altar.' },
+  { id: 6, name: 'Castillo del Dragón', boss: 'Ignis, Dragón Ancestral', skyTop: '#24090c', skyBot: '#6e161d', ground: '#38181b', accent: '#fb7185', clue: 'El último bastión del dragón aguarda en la cima.' }
+];
+
+const CHARACTERS = [
+  {
+    id: 'blaze',
+    name: 'Blaze',
+    role: 'Caballero Solar',
+    color: '#ff6b35',
+    accent: '#ffd166',
+    desc: 'Ataque rápido. Hab.1: Patada propulsada (20 daño). Hab.2: Lanza solar que empuja (15 daño).'
+  },
+  {
+    id: 'sinamon',
+    name: 'Sinamon',
+    role: 'Bestia Verde Eléctrica',
+    color: '#2ec4b6',
+    accent: '#9ef01a',
+    desc: 'Ágil y salvaje. Hab.1/2: Descarga de rayos en cadena y ráfaga eléctrica.'
+  },
+  {
+    id: 'victor',
+    name: 'Mago Víctor',
+    role: 'Hechicero Arcano',
+    color: '#7b2cbf',
+    accent: '#e0aaff',
+    desc: 'Proyectiles mágicos. Hab.1/2: Salva de múltiples hechizos guiados y explosivos.'
+  },
+  {
+    id: 'chani',
+    name: 'Arquera Chani',
+    role: 'Cazadora del Reino',
+    color: '#e76f51',
+    accent: '#f4a261',
+    desc: 'Disparos precisos. Hab.1/2: Flechas perforantes y lluvia de flechas.'
+  }
+];
+
+const STORAGE_KEY = 'siete_reinos_saves_v1';
+function defaultSave(slotNum) {
+  return {
+    slot: slotNum,
+    empty: true,
+    realm: 0,
+    stage: 1,
+    unlockedRealm: 0,
+    unlockedStage: 1,
+    coins: 0,
+    players: 1,
+    p1Char: 'blaze',
+    p2Char: 'chani'
+  };
+}
+
+function loadAllSaves() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [defaultSave(1), defaultSave(2), defaultSave(3)];
+    const parsed = JSON.parse(raw);
+    return [1, 2, 3].map(n => Object.assign(defaultSave(n), parsed[n - 1] || {}));
+  } catch {
+    return [defaultSave(1), defaultSave(2), defaultSave(3)];
+  }
+}
+
+function persistSaves() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+}
+
+let saves = loadAllSaves();
+let currentSlotIdx = 0;
+
+function activeSave() { return saves[currentSlotIdx]; }
+
+function showScreen(id) {
+  document.querySelectorAll('.overlay').forEach(el => el.classList.remove('active'));
+  if (id) document.getElementById(id).classList.add('active');
+}
+
+function openSaveScreen() {
+  saveCurrentProgress();
+  renderSaveSlots();
+  showScreen('save-screen');
+}
+
+function renderSaveSlots() {
+  const container = document.getElementById('slots-container');
+  container.innerHTML = '';
+  saves.forEach((s, idx) => {
+    const div = document.createElement('div');
+    div.className = 'slot-card';
+    const realmName = REALMS[s.realm]?.name || REALMS[0].name;
+    div.innerHTML = `
+      <div class="slot-title">Ranura de Guardado ${s.slot} ${s.empty ? '(Vacía)' : ''}</div>
+      <div class="slot-meta">
+        ${s.empty
+          ? 'Nueva aventura lista para comenzar en el Reino del Bosque.'
+          : `Reino: <strong>${realmName}</strong> · Fase <strong>${s.stage}/5</strong><br/>Monedas: <strong>${s.coins}</strong> · Jugadores: <strong>${s.players}P</strong>`
+        }
+      </div>
+      <div class="slot-actions">
+        <button class="primary" onclick="event.stopPropagation(); selectSlot(${idx})">${s.empty ? 'Iniciar' : 'Cargar'}</button>
+        ${!s.empty ? `<button class="danger" onclick="event.stopPropagation(); eraseSlot(${idx})">Borrar</button>` : ''}
+      </div>
+    `;
+    div.onclick = () => selectSlot(idx);
+    container.appendChild(div);
+  });
+}
+
+function selectSlot(idx) {
+  currentSlotIdx = idx;
+  const s = activeSave();
+  if (s.empty) {
+    s.empty = false;
+    s.realm = 0;
+    s.stage = 1;
+    s.unlockedRealm = 0;
+    s.unlockedStage = 1;
+    s.coins = 0;
+    persistSaves();
+  }
+  document.getElementById('active-slot-label').textContent = s.slot;
+  setPlayerMode(s.players || 1);
+  renderCharGrid();
+  showScreen('select-screen');
+}
+
+function eraseSlot(idx) {
+  saves[idx] = defaultSave(idx + 1);
+  persistSaves();
+  renderSaveSlots();
+}
+
+function setPlayerMode(mode) {
+  activeSave().players = mode;
+  persistSaves();
+  document.getElementById('btn-mode-1p').classList.toggle('primary', mode === 1);
+  document.getElementById('btn-mode-2p').classList.toggle('primary', mode === 2);
+  renderCharGrid();
+}
+
+function renderCharGrid() {
+  const s = activeSave();
+  const grid = document.getElementById('char-grid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    if (s.p1Char === c.id) card.classList.add('selected-p1');
+    if (s.players === 2 && s.p2Char === c.id) card.classList.add('selected-p2');
+    const tags = [];
+    if (s.p1Char === c.id) tags.push('J1');
+    if (s.players === 2 && s.p2Char === c.id) tags.push('J2');
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="char-name" style="color:${c.color}">${c.name}</span>
+        <span style="font-size:0.72rem; font-weight:700; color:#ffd166;">${tags.join(' + ')}</span>
+      </div>
+      <div style="font-size:0.75rem; color:#9fb0d0; margin-bottom:6px;">${c.role}</div>
+      <div class="char-skill">${c.desc}</div>
+    `;
+    card.onclick = () => {
+      if (s.players === 1) {
+        s.p1Char = c.id;
+      } else {
+        // Alterna asignación J1 / J2
+        if (s.p1Char === c.id && s.p2Char !== c.id) s.p2Char = c.id;
+        else if (s.p2Char === c.id) s.p1Char = c.id;
+        else s.p1Char = c.id;
+      }
+      persistSaves();
+      renderCharGrid();
+    };
+    grid.appendChild(card);
+  });
+}
+
+function openMapScreen() {
+  saveCurrentProgress();
+  renderMapRealms();
+  showScreen('map-screen');
+}
+
+function renderMapRealms() {
+  const s = activeSave();
+  const box = document.getElementById('map-realms');
+  box.innerHTML = '';
+  REALMS.forEach(r => {
+    const unlocked = r.id <= s.unlockedRealm;
+    const card = document.createElement('div');
+    card.className = 'slot-card';
+    card.style.opacity = unlocked ? '1' : '0.45';
+    card.style.pointerEvents = unlocked ? 'auto' : 'none';
+    let stageBtns = '';
+    for (let st = 1; st <= 5; st++) {
+      const stUnlocked = r.id < s.unlockedRealm || (r.id === s.unlockedRealm && st <= s.unlockedStage);
+      const isCurrent = s.realm === r.id && s.stage === st;
+      stageBtns += `<button ${stUnlocked ? '' : 'disabled'} style="padding:4px 7px; font-size:0.72rem; ${isCurrent ? 'background:#ffd166; color:#111;' : ''}" onclick="event.stopPropagation(); pickStage(${r.id}, ${st})">${st === 5 ? 'BOSS' : 'F' + st}</button>`;
+    }
+    card.innerHTML = `
+      <div class="slot-title" style="color:${r.accent}; font-size:0.9rem;">${r.id + 1}. ${r.name}</div>
+      <div class="slot-meta" style="font-size:0.74rem; margin-bottom:6px;">Jefe: ${r.boss}</div>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">${stageBtns}</div>
+    `;
+    box.appendChild(card);
+  });
+}
+
+function pickStage(realmId, stageNum) {
+  const s = activeSave();
+  s.realm = realmId;
+  s.stage = stageNum;
+  persistSaves();
+  renderMapRealms();
+}
+
+function saveCurrentProgress() {
+  const s = activeSave();
+  if (!s || s.empty) return;
+  if (gameState.players.length > 0) {
+    s.coins = gameState.coins;
+  }
+  persistSaves();
+}
+
+// --- MOTOR DEL JUEGO ---
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.code] = true; });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const gameState = {
+  running: false,
+  realmIdx: 0,
+  stageNum: 1,
+  coins: 0,
+  players: [],
+  platforms: [],
+  obstacles: [],
+  enemies: [],
+  projectiles: [],
+  enemyProjectiles: [],
+  coinsEntities: [],
+  particles: [],
+  boss: null,
+  stageClear: false,
+  cameraX: 0,
+  levelLength: 3200
+};
+
+function createPlayer(slotIndex, charId, x) {
+  const info = CHARACTERS.find(c => c.id === charId) || CHARACTERS[0];
+  return {
+    slotIndex,
+    charId: info.id,
+    name: info.name,
+    color: info.color,
+    accent: info.accent,
+    x,
+    y: GROUND_Y - 54,
+    w: 36,
+    h: 54,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    onGround: true,
+    hearts: 3,
+    maxHearts: 3,
+    energy: 100,
+    maxEnergy: 100,
+    invulnTimer: 0,
+    attackCooldown: 0,
+    kickTimer: 0,
+    kickDir: 1,
+    webSlamCooldown: 0,
+    comboCount: 0
+  };
+}
+
+function startSelectedStage() {
+  const s = activeSave();
+  s.empty = false;
+  gameState.realmIdx = s.realm;
+  gameState.stageNum = s.stage;
+  gameState.coins = s.coins || 0;
+  gameState.stageClear = false;
+  gameState.projectiles = [];
+  gameState.enemyProjectiles = [];
+  gameState.coinsEntities = [];
+  gameState.particles = [];
+  gameState.enemies = [];
+  gameState.boss = null;
+
+  const isBossStage = gameState.stageNum === 5;
+  gameState.levelLength = isBossStage ? 1120 : 2800 + gameState.stageNum * 250;
+  gameState.cameraX = 0;
+
+  gameState.players = [createPlayer(1, s.p1Char, 120)];
+  if (s.players === 2) {
+    gameState.players.push(createPlayer(2, s.p2Char, 180));
+  }
+
+  buildStageGeometry(gameState.realmIdx, gameState.stageNum, isBossStage);
+  persistSaves();
+  showScreen(null);
+  gameState.running = true;
+}
+
+function buildStageGeometry(realmIdx, stageNum, isBossStage) {
+  gameState.platforms = [];
+  gameState.obstacles = [];
+
+  if (isBossStage) {
+    // Arena de jefe con plataformas laterales
+    gameState.platforms.push({ x: 200, y: GROUND_Y - 105, w: 180, h: 16 });
+    gameState.platforms.push({ x: 740, y: GROUND_Y - 105, w: 180, h: 16 });
+    gameState.platforms.push({ x: 460, y: GROUND_Y - 195, w: 200, h: 16 });
+    spawnBoss(realmIdx);
+    return;
+  }
+
+  // Plataformas y obstáculos variados según reino y fase
+  const step = 360;
+  for (let x = 420; x < gameState.levelLength - 350; x += step) {
+    const platY = GROUND_Y - 95 - ((x / step + stageNum) % 3) * 45;
+    gameState.platforms.push({ x, y: platY, w: 175, h: 16 });
+
+    if ((x / step) % 2 === 0) {
+      gameState.obstacles.push({
+        x: x + 210,
+        y: GROUND_Y - 34,
+        w: 36,
+        h: 34,
+        type: realmIdx === 3 ? 'ice_spike' : realmIdx === 4 ? 'sand_rock' : 'spike'
+      });
+    }
+
+    // Enemigos: caballeros con espada y arqueros que apuntan
+    const enemyType = ((x / step + realmIdx) % 3 === 0) ? 'archer' : 'knight';
+    gameState.enemies.push({
+      id: Math.random(),
+      type: enemyType,
+      x: x + 80,
+      y: GROUND_Y - 50,
+      w: 36,
+      h: 50,
+      vx: enemyType === 'knight' ? -65 : 0,
+      hp: 40 + realmIdx * 8 + stageNum * 4,
+      maxHp: 40 + realmIdx * 8 + stageNum * 4,
+      stunTimer: 0,
+      attackTimer: 1.2 + Math.random(),
+      facing: -1
+    });
+
+    // Monedas en ruta
+    gameState.coinsEntities.push({ x: x + 55, y: platY - 32, r: 9, collected: false });
+    gameState.coinsEntities.push({ x: x + 105, y: platY - 32, r: 9, collected: false });
+  }
+}
+
+function spawnBoss(realmIdx) {
+  const r = REALMS[realmIdx];
+  const isWorm = realmIdx === 4; // Gusano gigante del desierto
+  const isDragon = realmIdx === 6; // Castillo del Dragón
+  gameState.boss = {
+    name: r.boss,
+    isWorm,
+    isDragon,
+    x: W - 240,
+    y: isWorm ? GROUND_Y - 70 : GROUND_Y - 120,
+    w: isWorm ? 130 : 110,
+    h: isWorm ? 70 : 120,
+    hp: 320 + realmIdx * 85,
+    maxHp: 320 + realmIdx * 85,
+    vx: -90,
+    vy: 0,
+    attackTimer: 1.8,
+    stunTimer: 0,
+    phase: 1
+  };
+}
+
+function damagePlayer(p, amount) {
+  if (p.invulnTimer > 0 || p.kickTimer > 0) return;
+  p.hearts = Math.max(0, p.hearts - amount);
+  p.invulnTimer = 1.2;
+  spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ff4d6d', 12);
+
+  if (gameState.players.every(pl => pl.hearts <= 0)) {
+    gameState.running = false;
+    document.getElementById('end-title').textContent = 'DERROTA EN EL REINO';
+    document.getElementById('end-desc').textContent = 'Todos los héroes cayeron. ¡Reintenta la fase o cambia de personaje!';
+    document.getElementById('end-next-btn').textContent = 'Reintentar Fase';
+    showScreen('end-screen');
+  }
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 60 + Math.random() * 190;
+    gameState.particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 50,
+      life: 0.35 + Math.random() * 0.25,
+      color
+    });
+  }
+}
+
+function hitEnemyOrBoss(target, dmg, pushX = 0, stunSec = 0) {
+  if (!target || target.hp <= 0) return;
+  target.hp -= dmg;
+  if (stunSec > 0) target.stunTimer = Math.max(target.stunTimer, stunSec);
+  if (pushX !== 0 && !target.isWorm && !target.isDragon) {
+    target.x += pushX;
+  }
+  spawnParticles(target.x + target.w / 2, target.y + target.h / 2, '#ffd166', 7);
+  if (target.hp <= 0 && !target.name) {
+    gameState.coins += 5;
+    gameState.coinsEntities.push({
+      x: target.x + target.w / 2,
+      y: GROUND_Y - 16,
+      r: 9,
+      collected: false
+    });
+  }
+}
+
+// Ataque principal de cada personaje (incluye combo tipo telaraña/golpe de suelo)
+function performBasicAttack(p) {
+  if (p.attackCooldown > 0) return;
+  p.attackCooldown = 0.24;
+  p.comboCount = (p.comboCount + 1) % 3;
+
+  // Telaraña / impacto de suelo si hay enemigos muy cerca en combo 3 o al pulsar
+  if (p.comboCount === 0 && p.energy >= 15) {
+    p.energy -= 15;
+    let caught = 0;
+    gameState.enemies.forEach(e => {
+      if (e.hp > 0 && caught < 5 && Math.hypot(e.x - p.x, e.y - p.y) < 190) {
+        caught++;
+        e.y = GROUND_Y - e.h;
+        hitEnemyOrBoss(e, 25, 0, 3.0); // 25 daño y aturde 3 segundos
+      }
+    });
+    if (gameState.boss && gameState.boss.hp > 0 && Math.hypot(gameState.boss.x - p.x, gameState.boss.y - p.y) < 220) {
+      hitEnemyOrBoss(gameState.boss, 25, 0, 1.2);
+    }
+    spawnParticles(p.x + p.w / 2, GROUND_Y - 6, '#e2e8f0', 14);
+    return;
+  }
+
+  if (p.charId === 'chani') {
+    gameState.projectiles.push({
+      x: p.x + (p.facing > 0 ? p.w : -14),
+      y: p.y + 22,
+      vx: p.facing * 560,
+      vy: 0,
+      dmg: 14,
+      color: '#f4a261',
+      type: 'arrow',
+      life: 1.4
+    });
+  } else if (p.charId === 'victor') {
+    gameState.projectiles.push({
+      x: p.x + (p.facing > 0 ? p.w : -12),
+      y: p.y + 20,
+      vx: p.facing * 440,
+      vy: 0,
+      dmg: 16,
+      color: '#c77dff',
+      type: 'spell',
+      life: 1.5
+    });
+  } else if (p.charId === 'sinamon') {
+    gameState.projectiles.push({
+      x: p.x + (p.facing > 0 ? p.w : -12),
+      y: p.y + 22,
+      vx: p.facing * 500,
+      vy: 0,
+      dmg: 15,
+      color: '#9ef01a',
+      type: 'lightning',
+      life: 1.0
+    });
+  } else {
+    // Blaze golpe cuerpo a cuerpo / onda
+    gameState.projectiles.push({
+      x: p.x + (p.facing > 0 ? p.w : -28),
+      y: p.y + 16,
+      vx: p.facing * 260,
+      vy: 0,
+      dmg: 14,
+      color: '#ff9f1c',
+      type: 'slash',
+      life: 0.25
+    });
+  }
+}
+
+// Habilidad 1: Blaze patada hacia adelante (20 daño); otros personajes habilidad especial 1
+function performSkill1(p) {
+  if (p.energy < 25) return;
+  p.energy -= 25;
+
+  if (p.charId === 'blaze') {
+    p.kickTimer = 0.28;
+    p.kickDir = p.facing;
+    p.vx = p.facing * 540;
+    spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ff6b35', 10);
+  } else if (p.charId === 'sinamon') {
+    // Rayos múltiples hacia adelante
+    [-80, 0, 80].forEach(vy => {
+      gameState.projectiles.push({
+        x: p.x + p.w / 2,
+        y: p.y + 20,
+        vx: p.facing * 520,
+        vy,
+        dmg: 18,
+        color: '#9ef01a',
+        type: 'lightning',
+        life: 1.1
+      });
+    });
+  } else if (p.charId === 'victor') {
+    // Varios hechizos en abanico
+    [-110, -55, 0, 55, 110].forEach(vy => {
+      gameState.projectiles.push({
+        x: p.x + p.w / 2,
+        y: p.y + 18,
+        vx: p.facing * 430,
+        vy,
+        dmg: 14,
+        color: '#e0aaff',
+        type: 'spell',
+        life: 1.4
+      });
+    });
+  } else if (p.charId === 'chani') {
+    // Ráfaga de flechas
+    [-60, 0, 60].forEach(vy => {
+      gameState.projectiles.push({
+        x: p.x + p.w / 2,
+        y: p.y + 20,
+        vx: p.facing * 600,
+        vy,
+        dmg: 15,
+        color: '#ffd166',
+        type: 'arrow',
+        life: 1.3
+      });
+    });
+  }
+}
+
+// Habilidad 2: Blaze lanza solar que empuja (15 daño); otros personajes habilidad especial 2
+function performSkill2(p) {
+  if (p.energy < 30) return;
+  p.energy -= 30;
+
+  if (p.charId === 'blaze') {
+    gameState.projectiles.push({
+      x: p.x + (p.facing > 0 ? p.w : -24),
+      y: p.y + 18,
+      vx: p.facing * 620,
+      vy: 0,
+      dmg: 15,
+      push: p.facing * 85,
+      color: '#ffd166',
+      type: 'solar_spear',
+      life: 1.3
+    });
+  } else {
+    // Golpe de telaraña que atrapa hasta 5 enemigos cercanos, 25 daño y aturde 3s
+    let caught = 0;
+    gameState.enemies.forEach(e => {
+      if (e.hp > 0 && caught < 5 && Math.hypot(e.x - p.x, e.y - p.y) < 230) {
+        caught++;
+        e.y = GROUND_Y - e.h;
+        hitEnemyOrBoss(e, 25, 0, 3.0);
+      }
+    });
+    if (gameState.boss && gameState.boss.hp > 0 && Math.hypot(gameState.boss.x - p.x, gameState.boss.y - p.y) < 250) {
+      hitEnemyOrBoss(gameState.boss, 25, 0, 1.5);
+    }
+    spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#f8fafc', 18);
+  }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (gameState.running) {
+    update(dt);
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  gameState.players.forEach((p, idx) => {
+    p.energy = Math.min(p.maxEnergy, p.energy + 18 * dt);
+    if (p.invulnTimer > 0) p.invulnTimer -= dt;
+    if (p.attackCooldown > 0) p.attackCooldown -= dt;
+    if (p.kickTimer > 0) p.kickTimer -= dt;
+
+    const left = idx === 0 ? keys['KeyA'] : (keys['ArrowLeft']);
+    const right = idx === 0 ? keys['KeyD'] : (keys['ArrowRight']);
+    const jump = idx === 0 ? keys['KeyW'] : (keys['ArrowUp']);
+    const atk = idx === 0 ? keys['KeyJ'] : (keys['Numpad1'] || keys['KeyZ']);
+    const sk1 = idx === 0 ? keys['KeyK'] : (keys['Numpad2'] || keys['KeyX']);
+    const sk2 = idx === 0 ? keys['KeyL'] : (keys['Numpad3'] || keys['KeyC']);
+
+    if (p.kickTimer <= 0) {
+      if (left) { p.vx = -250; p.facing = -1; }
+      else if (right) { p.vx = 250; p.facing = 1; }
+      else p.vx = 0;
+    }
+
+    if (jump && p.onGround) {
+      p.vy = -560;
+      p.onGround = false;
+    }
+
+    if (atk) performBasicAttack(p);
+    if (sk1) performSkill1(p);
+    if (sk2) performSkill2(p);
+
+    p.vy += 1350 * dt;
+    const prevY = p.y;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    p.x = Math.max(gameState.cameraX + 10, Math.min(gameState.levelLength - p.w - 10, p.x));
+    p.onGround = false;
+
+    // Plataformas (aterrizaje desde arriba)
+    gameState.platforms.forEach(plat => {
+      if (p.vy >= 0 && prevY + p.h <= plat.y + 10 && p.y + p.h >= plat.y &&
+          p.x + p.w > plat.x && p.x < plat.x + plat.w) {
+        p.y = plat.y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+      }
+    });
+
+    if (p.y + p.h >= GROUND_Y) {
+      p.y = GROUND_Y - p.h;
+      p.vy = 0;
+      p.onGround = true;
+    }
+
+    // Daño por obstáculos
+    gameState.obstacles.forEach(obs => {
+      if (p.x + p.w > obs.x + 4 && p.x < obs.x + obs.w - 4 && p.y + p.h > obs.y + 6) {
+        damagePlayer(p, 1);
+      }
+    });
+
+    // Patada de Blaze hace 20 de daño al tocar enemigos/jefe
+    if (p.kickTimer > 0) {
+      gameState.enemies.forEach(e => {
+        if (e.hp > 0 && rectsOverlap(p, e)) {
+          hitEnemyOrBoss(e, 20, p.kickDir * 45, 0.4);
+        }
+      });
+      if (gameState.boss && gameState.boss.hp > 0 && rectsOverlap(p, gameState.boss)) {
+        hitEnemyOrBoss(gameState.boss, 20, 0, 0.2);
+      }
+    }
+  });
+
+  // Cámara sigue al líder en fases de avance
+  if (!gameState.boss) {
+    const leadX = Math.max(...gameState.players.map(p => p.x));
+    const targetCam = Math.max(0, Math.min(gameState.levelLength - W, leadX - 340));
+    gameState.cameraX += (targetCam - gameState.cameraX) * 0.12;
+  }
+
+  // Enemigos: caballeros con espada y arqueros que apuntan
+  gameState.enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    if (e.stunTimer > 0) {
+      e.stunTimer -= dt;
+      return;
+    }
+    const target = gameState.players.find(pl => pl.hearts > 0);
+    if (!target) return;
+
+    if (e.type === 'knight') {
+      e.x += e.vx * dt;
+      if (Math.abs(e.x - target.x) < 280) {
+        e.facing = target.x < e.x ? -1 : 1;
+        e.x += e.facing * 75 * dt;
+      }
+      if (rectsOverlap(e, target)) {
+        damagePlayer(target, 1);
+      }
+    } else if (e.type === 'archer') {
+      e.facing = target.x < e.x ? -1 : 1;
+      e.attackTimer -= dt;
+      if (e.attackTimer <= 0 && Math.abs(e.x - target.x) < 760) {
+        e.attackTimer = 2.1;
+        const ang = Math.atan2((target.y + target.h / 2) - (e.y + 18), (target.x + target.w / 2) - e.x);
+        gameState.enemyProjectiles.push({
+          x: e.x + e.w / 2,
+          y: e.y + 18,
+          vx: Math.cos(ang) * 360,
+          vy: Math.sin(ang) * 360,
+          life: 2.5
+        });
+      }
+    }
+  });
+
+  // Jefe del Reino
+  if (gameState.boss && gameState.boss.hp > 0) {
+    const b = gameState.boss;
+    if (b.stunTimer > 0) {
+      b.stunTimer -= dt;
+    } else {
+      b.x += b.vx * dt;
+      if (b.x < 140) b.vx = Math.abs(b.vx);
+      if (b.x + b.w > W - 80) b.vx = -Math.abs(b.vx);
+
+      if (b.isWorm) {
+        b.y = GROUND_Y - b.h + Math.sin(performance.now() * 0.005) * 28;
+      }
+
+      b.attackTimer -= dt;
+      if (b.attackTimer <= 0) {
+        b.attackTimer = 1.65;
+        const target = gameState.players.find(pl => pl.hearts > 0);
+        if (target) {
+          [-0.22, 0, 0.22].forEach(offset => {
+            const ang = Math.atan2(target.y - b.y, target.x - b.x) + offset;
+            gameState.enemyProjectiles.push({
+              x: b.x + b.w / 2,
+              y: b.y + b.h / 2,
+              vx: Math.cos(ang) * 320,
+              vy: Math.sin(ang) * 320,
+              life: 3.0
+            });
+          });
+        }
+      }
+    }
+
+    gameState.players.forEach(p => {
+      if (rectsOverlap(b, p)) damagePlayer(p, 1);
+    });
+  }
+
+  // Proyectiles de jugadores
+  for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
+    const pr = gameState.projectiles[i];
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    pr.life -= dt;
+
+    let hit = false;
+    gameState.enemies.forEach(e => {
+      if (!hit && e.hp > 0 && pr.x > e.x && pr.x < e.x + e.w && pr.y > e.y && pr.y < e.y + e.h) {
+        hitEnemyOrBoss(e, pr.dmg, pr.push || 0, 0.25);
+        if (pr.type !== 'solar_spear') hit = true;
+      }
+    });
+
+    if (!hit && gameState.boss && gameState.boss.hp > 0) {
+      const b = gameState.boss;
+      if (pr.x > b.x && pr.x < b.x + b.w && pr.y > b.y && pr.y < b.y + b.h) {
+        hitEnemyOrBoss(b, pr.dmg, 0, 0);
+        hit = true;
+      }
+    }
+
+    if (hit || pr.life <= 0) gameState.projectiles.splice(i, 1);
+  }
+
+  // Proyectiles enemigos
+  for (let i = gameState.enemyProjectiles.length - 1; i >= 0; i--) {
+    const ep = gameState.enemyProjectiles[i];
+    ep.x += ep.vx * dt;
+    ep.y += ep.vy * dt;
+    ep.life -= dt;
+    let remove = ep.life <= 0 || ep.y > GROUND_Y;
+    gameState.players.forEach(p => {
+      if (!remove && ep.x > p.x && ep.x < p.x + p.w && ep.y > p.y && ep.y < p.y + p.h) {
+        damagePlayer(p, 1);
+        remove = true;
+      }
+    });
+    if (remove) gameState.enemyProjectiles.splice(i, 1);
+  }
+
+  // Monedas
+  gameState.coinsEntities.forEach(c => {
+    if (c.collected) return;
+    gameState.players.forEach(p => {
+      if (Math.hypot((p.x + p.w / 2) - c.x, (p.y + p.h / 2) - c.y) < 28) {
+        c.collected = true;
+        gameState.coins += 1;
+      }
+    });
+  });
+
+  // Partículas
+  for (let i = gameState.particles.length - 1; i >= 0; i--) {
+    const pt = gameState.particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vy += 450 * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) gameState.particles.splice(i, 1);
+  }
+
+  // Condición de victoria de fase
+  const bossDefeated = gameState.boss && gameState.boss.hp <= 0;
+  const reachedEnd = !gameState.boss && Math.max(...gameState.players.map(p => p.x)) >= gameState.levelLength - 90;
+
+  if ((bossDefeated || reachedEnd) && !gameState.stageClear) {
+    gameState.stageClear = true;
+    gameState.running = false;
+    advanceSaveOnClear();
+    const isFinalDragon = gameState.realmIdx === REALMS.length - 1 && gameState.stageNum === 5;
+    document.getElementById('end-title').textContent = isFinalDragon
+      ? '¡VICTORIA EN LOS SIETE REINOS!'
+      : `FASE ${gameState.stageNum} COMPLETADA`;
+    document.getElementById('end-desc').textContent = isFinalDragon
+      ? `Has derrotado a ${REALMS[6].boss} y liberado los siete reinos con ${gameState.coins} monedas.`
+      : `Pista del reino: "${REALMS[gameState.realmIdx].clue}" · Monedas: ${gameState.coins}`;
+    document.getElementById('end-next-btn').textContent = isFinalDragon ? 'Volver al Mapa' : 'Siguiente Fase →';
+    showScreen('end-screen');
+  }
+}
+
+function advanceSaveOnClear() {
+  const s = activeSave();
+  s.coins = gameState.coins;
+  if (s.stage < 5) {
+    s.stage += 1;
+  } else if (s.realm < REALMS.length - 1) {
+    s.realm += 1;
+    s.stage = 1;
+  }
+  if (s.realm > s.unlockedRealm || (s.realm === s.unlockedRealm && s.stage > s.unlockedStage)) {
+    s.unlockedRealm = s.realm;
+    s.unlockedStage = s.stage;
+  }
+  persistSaves();
+}
+
+function handleEndPrimary() {
+  const s = activeSave();
+  if (!gameState.running && gameState.players.every(p => p.hearts <= 0)) {
+    startSelectedStage();
+    return;
+  }
+  s.realm = gameState.realmIdx;
+  if (gameState.stageNum < 5) {
+    s.stage = gameState.stageNum + 1;
+  } else if (gameState.realmIdx < REALMS.length - 1) {
+    s.realm = gameState.realmIdx + 1;
+    s.stage = 1;
+  } else {
+    openMapScreen();
+    return;
+  }
+  persistSaves();
+  startSelectedStage();
+}
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function render() {
+  const r = REALMS[gameState.realmIdx];
+  const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+  grad.addColorStop(0, r.skyTop);
+  grad.addColorStop(1, r.skyBot);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Elementos ambientales según el reino
+  ctx.save();
+  ctx.translate(-gameState.cameraX, 0);
+
+  // Suelo
+  ctx.fillStyle = r.ground;
+  ctx.fillRect(0, GROUND_Y, gameState.levelLength, H - GROUND_Y);
+  ctx.fillStyle = r.accent;
+  ctx.fillRect(0, GROUND_Y, gameState.levelLength, 4);
+
+  // Meta en fases normales
+  if (!gameState.boss) {
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(gameState.levelLength - 60, GROUND_Y - 110, 12, 110);
+    ctx.beginPath();
+    ctx.moveTo(gameState.levelLength - 48, GROUND_Y - 110);
+    ctx.lineTo(gameState.levelLength - 10, GROUND_Y - 92);
+    ctx.lineTo(gameState.levelLength - 48, GROUND_Y - 74);
+    ctx.fill();
+  }
+
+  // Plataformas
+  gameState.platforms.forEach(p => {
+    ctx.fillStyle = '#263248';
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = r.accent;
+    ctx.fillRect(p.x, p.y, p.w, 3);
+  });
+
+  // Obstáculos
+  gameState.obstacles.forEach(o => {
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    ctx.moveTo(o.x, o.y + o.h);
+    ctx.lineTo(o.x + o.w / 2, o.y);
+    ctx.lineTo(o.x + o.w, o.y + o.h);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Monedas
+  gameState.coinsEntities.forEach(c => {
+    if (c.collected) return;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Enemigos
+  gameState.enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    ctx.fillStyle = e.stunTimer > 0 ? '#94a3b8' : (e.type === 'knight' ? '#adb5bd' : '#80ed99');
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    // Espada o arco
+    ctx.fillStyle = e.type === 'knight' ? '#f8f9fa' : '#d4a373';
+    ctx.fillRect(e.x + (e.facing > 0 ? e.w : -14), e.y + 16, 14, 5);
+    // Barra HP
+    ctx.fillStyle = '#111';
+    ctx.fillRect(e.x, e.y - 10, e.w, 5);
+    ctx.fillStyle = '#ef476f';
+    ctx.fillRect(e.x, e.y - 10, e.w * Math.max(0, e.hp / e.maxHp), 5);
+  });
+
+  // Jefe
+  if (gameState.boss && gameState.boss.hp > 0) {
+    const b = gameState.boss;
+    ctx.fillStyle = b.isWorm ? '#d97706' : (b.isDragon ? '#b91c1c' : '#7c3aed');
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(b.name, b.x, b.y - 18);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(b.x, b.y - 12, b.w, 8);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(b.x, b.y - 12, b.w * Math.max(0, b.hp / b.maxHp), 8);
+  }
+
+  // Jugadores
+  gameState.players.forEach(p => {
+    if (p.hearts <= 0) return;
+    if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) return;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    // Cabeza / detalle
+    ctx.fillStyle = p.accent;
+    ctx.fillRect(p.x + 6, p.y + 6, p.w - 12, 12);
+    // Barra de energía pequeña sobre el personaje
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(p.x, p.y - 9, p.w, 5);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(p.x, p.y - 9, p.w * (p.energy / p.maxEnergy), 5);
+  });
+
+  // Proyectiles
+  gameState.projectiles.forEach(pr => {
+    ctx.fillStyle = pr.color;
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, pr.type === 'solar_spear' ? 9 : 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  gameState.enemyProjectiles.forEach(ep => {
+    ctx.fillStyle = '#ff4d6d';
+    ctx.beginPath();
+    ctx.arc(ep.x, ep.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Partículas
+  gameState.particles.forEach(pt => {
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x, pt.y, 5, 5);
+  });
+
+  ctx.restore();
+
+  // --- HUD SUPERIOR ---
+  // Arriba izquierda: 3 corazones por jugador + personaje debajo de la barra de vida
+  gameState.players.forEach((p, idx) => {
+    const baseX = 18 + idx * 170;
+    const baseY = 18;
+    for (let h = 0; h < p.maxHearts; h++) {
+      ctx.fillStyle = h < p.hearts ? '#ff2a55' : '#334155';
+      ctx.beginPath();
+      ctx.arc(baseX + h * 24, baseY + 10, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Personaje debajo de la vida
+    ctx.fillStyle = p.color;
+    ctx.fillRect(baseX, baseY + 26, 22, 26);
+    ctx.fillStyle = p.accent;
+    ctx.fillRect(baseX + 4, baseY + 30, 14, 7);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`J${p.slotIndex}: ${p.name}`, baseX + 28, baseY + 43);
+  });
+
+  // Centro superior: Reino y Fase
+  ctx.fillStyle = 'rgba(10, 15, 28, 0.72)';
+  ctx.fillRect(W / 2 - 170, 12, 340, 34);
+  ctx.fillStyle = r.accent;
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${r.name} · Fase ${gameState.stageNum}/5`, W / 2, 34);
+  ctx.textAlign = 'left';
+
+  // Arriba derecha: Contador de monedas
+  ctx.fillStyle = 'rgba(10, 15, 28, 0.78)';
+  ctx.fillRect(W - 165, 12, 148, 34);
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(W - 144, 29, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText(`Monedas: ${gameState.coins}`, W - 128, 34);
+}
+
+renderSaveSlots();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
